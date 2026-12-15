@@ -2,7 +2,8 @@
 import { useInterfaceTranslations } from "@/components/i18n/translate";
 
 
-import { Banknote, CreditCard, ShieldCheck } from "lucide-react";
+import { Banknote, ShieldCheck } from "lucide-react";
+// import { CreditCard } from "lucide-react";
 
 import type { CheckoutPaymentMethod } from "@/features/checkout/api";
 import { cn } from "@/lib/utils";
@@ -29,13 +30,14 @@ const OPTIONS: PaymentOption[] = [
     icon: <Banknote className="h-5 w-5" />,
     badge: "No prepayment",
   },
-  {
-    value: "AIRWALLEX",
-    label: "Airwallex secure payment",
-    description: "Continue to Airwallex's hosted checkout to complete payment.",
-    icon: <CreditCard className="h-5 w-5" />,
-    badge: "Card / wallet",
-  },
+  // Airwallex is hidden from new checkouts in this picker.
+  // {
+  //   value: "AIRWALLEX",
+  //   label: "Airwallex secure payment",
+  //   description: "Continue to Airwallex's hosted checkout to complete payment.",
+  //   icon: <CreditCard className="h-5 w-5" />,
+  //   badge: "Card / wallet",
+  // },
   // {
   //   value: "SSLCOMMERZ",
   //   label: "Online payment",
