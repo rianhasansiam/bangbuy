@@ -1,5 +1,7 @@
 import { stripLocalePrefix } from "@/lib/i18n/paths";
 
+export const SURFACE_HEADER = "x-bangbuy-surface";
+
 export type Surface = "public" | "private";
 export type SurfaceOrigins = { storefront: string | null; commerce: string | null; separated: boolean };
 type OriginEnvironment = { STOREFRONT_ORIGIN?: string; COMMERCE_ORIGIN?: string };

@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { getCatalogRedirectByPath } from "@/lib/services/catalog-redirect.service";
 import { PATH_HEADER } from "@/lib/i18n/registry";
 import { isLocaleExcludedPath, stripLocalePrefix } from "@/lib/i18n/paths";
-import { classifySurfacePath, getSurfaceOrigins, isPublicApiAllowed, requestSurface, resolveSurfaceRequestUrl } from "@/lib/security/surfaces";
+import { classifySurfacePath, getSurfaceOrigins, isPublicApiAllowed, requestSurface, resolveSurfaceRequestUrl, SURFACE_HEADER } from "@/lib/security/surfaces";
 import { documentSecurityHeaders } from "@/lib/security/content-security-policy";
 
 const MAX_CATALOG_PATH_LENGTH = 8_192;
@@ -35,7 +35,7 @@ export async function proxy(request: NextRequest) {
   };
   if (surface === "unknown") return secure(new NextResponse("Unrecognized host", { status: 421 }));
   const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-bangbuy-surface", surface);
+  requestHeaders.set(SURFACE_HEADER, surface);
   requestHeaders.set(PATH_HEADER, pathname);
   if (surface === "public") {
     // Even deliberately supplied legacy credentials cannot authenticate a public
