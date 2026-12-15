@@ -1,14 +1,11 @@
 import { getRequestConfig } from "next-intl/server";
-import { getRequestLocale } from "./server";
-import { loadMessages } from "./catalogs";
+import { loadBundledMessages } from "./catalogs";
+import { DEFAULT_LOCALE } from "./registry";
 
-export default getRequestConfig(async ({ locale: override }) => {
-  const locale = override ?? await getRequestLocale();
-  return {
-    locale,
-    messages: await loadMessages(locale),
-    timeZone: "Asia/Dhaka",
-    onError(error) { console.error("Translation rendering failed:", error.code); },
-    getMessageFallback() { return "Content unavailable"; },
-  };
-});
+export default getRequestConfig(async () => ({
+  locale: DEFAULT_LOCALE,
+  messages: await loadBundledMessages(),
+  timeZone: "Asia/Dhaka",
+  onError(error) { console.error("Translation rendering failed:", error.code); },
+  getMessageFallback() { return "Content unavailable"; },
+}));

@@ -28,7 +28,6 @@ import {
 import FloatField from "@/app/(private-commerce)/(auth)/_components/FloatField";
 import ImageUploader from "@/components/ui/ImageUploader";
 import { ButtonLoader } from "@/components/ui/loading";
-import { useLocaleDraft, useLocaleSwitchGuard } from "@/components/i18n/useLocaleDraft";
 
 type SettingsTabProps = {
   user: ProfileUser;
@@ -117,11 +116,9 @@ function validate(form: FormState): Record<keyof FormState, boolean | null> {
 export default function SettingsTab({ user, onUpdated }: SettingsTabProps) {
   const i18n = useInterfaceTranslations("InterfaceProfileComponentsSettingsTab");
   const [form, setForm] = useState<FormState>(() => toFormState(user));
-  useLocaleDraft("profile-settings", form, setForm, ["name", "phone", "city", "image"]);
   const [submitState, setSubmitState] = useState<SubmitState>({
     status: "idle",
   });
-  useLocaleSwitchGuard(submitState.status === "saving");
 
   const validity = useMemo(() => validate(form), [form]);
   const patch = useMemo(() => buildPatch(user, form), [user, form]);
@@ -174,7 +171,6 @@ export default function SettingsTab({ user, onUpdated }: SettingsTabProps) {
 
   return (
     <form
-      data-locale-recoverable
       onSubmit={handleSubmit}
       className="rounded-2xl border border-brand-border bg-brand-white p-4 shadow-sm sm:rounded-3xl sm:p-6"
     >

@@ -73,7 +73,7 @@ export async function getPublicCatalogPage(query: ProductQueryInput) {
   };
 }
 
-export async function getPublicCatalogFacets(requestedLocale?:string) {
-  const [facets,locale]=await Promise.all([getCachedCatalogFacets(),requestedLocale?Promise.resolve(requestedLocale):getRequestLocale()]);
-  return {...facets,categories:await localizeCategorySnapshots(facets.categories,locale)};
+export async function getPublicCatalogFacets() {
+  const [facets, locale] = await Promise.all([getCachedCatalogFacets(), getRequestLocale()]);
+  return { ...facets, categories: await localizeCategorySnapshots(facets.categories, locale) };
 }

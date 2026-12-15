@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { siteConfig } from "./site";
+import { replaceLocaleHref } from "@/lib/i18n/paths";
+import { DEFAULT_LOCALE } from "@/lib/i18n/registry";
+import { absoluteUrl, siteConfig } from "./site";
+
+const homeUrl = absoluteUrl(replaceLocaleHref("/", DEFAULT_LOCALE));
 
 export const rootMetadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
@@ -12,9 +16,9 @@ export const rootMetadata: Metadata = {
   publisher: siteConfig.publisher,
   referrer: "no-referrer",
   formatDetection: { email: false, address: false, telephone: false },
-  alternates: { canonical: "/" },
+  alternates: { canonical: homeUrl },
   openGraph: {
-    type: "website", locale: siteConfig.locale, url: siteConfig.url,
+    type: "website", locale: siteConfig.locale, url: homeUrl,
     siteName: siteConfig.name,
     title: `${siteConfig.name} - Online Shopping for Electronics, Fashion & More`,
     description: siteConfig.description,

@@ -1,12 +1,11 @@
 import { jsonError, ok } from "@/lib/api/response";
 import { getPublicCatalogFacets } from "@/lib/services/public-catalog-cache.service";
-import { apiLocale } from "@/lib/translations/public";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request:Request) {
+export async function GET() {
   try {
-    return ok(await getPublicCatalogFacets(await apiLocale(request)));
+    return ok(await getPublicCatalogFacets());
   } catch (error) {
     console.error("[catalog.facets.GET] failed", error);
     return jsonError(500, "Failed to load catalog filters.");

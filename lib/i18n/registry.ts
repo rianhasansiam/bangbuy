@@ -2,11 +2,7 @@ import publication from "./published.json";
 
 /** Language and currency are intentionally independent. Never infer this from geo. */
 export const DEFAULT_LOCALE = "en";
-export const LOCALE_COOKIE = "bangbuy_locale";
-export const LOCALE_HEADER = "x-bangbuy-locale";
 export const PATH_HEADER = "x-bangbuy-path";
-export const URL_HEADER = "x-bangbuy-url";
-export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 export type LocaleDefinition = {
   code: string;
@@ -120,9 +116,4 @@ export function getPublishedLocales(): LocaleDefinition[] {
 /** Known languages stay manually importable regardless of installed model support. */
 export function getRegisteredLocales(): LocaleDefinition[] {
   return Object.keys(names).map(getLocaleDefinition);
-}
-
-export function isPublishedLocale(value: unknown): value is string {
-  const canonical = normalizeLocale(value);
-  return canonical !== null && publication.locales.includes(canonical);
 }

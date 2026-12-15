@@ -1,9 +1,8 @@
 "use client";
-import { useLocaleDraft, useLocaleSwitchGuard } from "@/components/i18n/useLocaleDraft";
 import { useInterfaceTranslations } from "@/components/i18n/translate";
 
 
-import { useId, useState, type Dispatch, type SetStateAction } from "react";
+import { useId, useState } from "react";
 import Link from "@/lib/i18n/navigation";
 import emailjs from "@emailjs/browser";
 import {
@@ -42,17 +41,9 @@ export default function ContactForm() {
   const [phone, setPhone] = useState("");
   const [subject, setSubject] = useState(subjects[0]);
   const [message, setMessage] = useState("");
-  const contactDraft = { name, email, phone, subject, message };
-  const restoreContactDraft: Dispatch<SetStateAction<typeof contactDraft>> = (update) => {
-    const next = typeof update === "function" ? update(contactDraft) : update;
-    setName(next.name); setEmail(next.email); setPhone(next.phone);
-    setSubject(next.subject); setMessage(next.message);
-  };
-  useLocaleDraft("contact-message", contactDraft, restoreContactDraft, ["name", "email", "phone", "subject", "message"]);
   const [status, setStatus] = useState<Status>("idle");
   const [errorMsg, setErrorMsg] = useState("");
   const isSending = status === "sending";
-  useLocaleSwitchGuard(isSending);
   const fieldsDisabled = status === "sending" || status === "sent";
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -201,7 +192,7 @@ export default function ContactForm() {
 
           <div className="my-5 h-0.5 w-full bg-brand-border rounded-full" />
 
-          <form data-locale-recoverable onSubmit={handleSubmit} className="space-y-4" aria-busy={isSending}>
+          <form onSubmit={handleSubmit} className="space-y-4" aria-busy={isSending}>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 label={i18n("Full Name")}

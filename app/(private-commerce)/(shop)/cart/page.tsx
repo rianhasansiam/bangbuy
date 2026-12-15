@@ -1,5 +1,4 @@
 "use client";
-import { useLocaleDraft, useLocaleSwitchGuard } from "@/components/i18n/useLocaleDraft";
 import { useInterfaceTranslations } from "@/components/i18n/translate";
 import { trackCartAddition } from "@/lib/meta-pixel";
 
@@ -155,13 +154,6 @@ export default function CartPage() {
     () => new Set(),
   );
   const [isCheckoutPending, startCheckoutTransition] = useTransition();
-  useLocaleSwitchGuard(pendingQuantityUpdates > 0 || isCheckoutPending);
-  const cartSelectionDraft = { deselectedIds: [...deselectedItemIds], promoCode: promo?.code ?? promoCandidate ?? "" };
-  useLocaleDraft("cart-selection", cartSelectionDraft, (update) => {
-    const next = typeof update === "function" ? update(cartSelectionDraft) : update;
-    if (Array.isArray(next.deselectedIds)) setDeselectedItemIds(new Set(next.deselectedIds.filter((id) => typeof id === "string")));
-    setPromoCandidate(next.promoCode || null);
-  }, ["deselectedIds", "promoCode"]);
   const itemsRef = useRef(items);
   const quantitySyncsRef = useRef(new Map<string, PendingQuantitySync>());
   const quantityVersionsRef = useRef(new Map<string, number>());

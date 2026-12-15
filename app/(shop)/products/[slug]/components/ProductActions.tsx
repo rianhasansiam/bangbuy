@@ -2,12 +2,15 @@
 import { useLocale } from "next-intl";
 import { useSurface } from "@/components/layout/SurfaceContext";
 import { navigateShoppingHandoff } from "@/lib/security/shopping-handoff";
+import {
+  readPublicProductSelection,
+  savePublicProductSelection,
+} from "@/lib/security/public-product-selection";
 import { trackCartAddition } from "@/lib/meta-pixel";
-import { useLocaleDraft, useLocaleSwitchGuard } from "@/components/i18n/useLocaleDraft";
 import { useInterfaceTranslations } from "@/components/i18n/translate";
 
 
-import { useCallback, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { Check, Heart, Minus, Plus, ShoppingCart, Zap } from "lucide-react";
 import { useRouter } from "@/lib/i18n/navigation";
 import { useDispatch, useSelector } from "react-redux";
@@ -179,16 +182,35 @@ const ProductActions = ({
   const [isCartBusy, setIsCartBusy] = useState(false);
   const [isWishlistBusy, setIsWishlistBusy] = useState(false);
   const [isBuyNowPending, startBuyNowTransition] = useTransition();
-  useLocaleSwitchGuard(isCartBusy || isWishlistBusy || isBuyNowPending);
-  const selectionDraft = { selectedVariantId: selectedVariantId ?? "", quantity };
-  useLocaleDraft("product-options:" + productId, selectionDraft, (update) => {
-    const next = typeof update === "function" ? update(selectionDraft) : update;
-    const variant = activeVariants.find((entry) => entry.id === next.selectedVariantId);
-    if (variant) {
-      setSelectedVariantId(variant.id);
-      if (Number.isFinite(next.quantity)) setQuantity(Math.max(1, Math.min(Math.max(1, variant.stock), Math.round(next.quantity))));
+  const [restoredPublicProductId, setRestoredPublicProductId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (surface !== "public" || restoredPublicProductId === productId) return;
+
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+
+      const saved = readPublicProductSelection(productId);
+      if (saved) {
+        const variant = activeVariants.find((entry) => entry.id === saved.selectedVariantId);
+        if (variant) {
+          setSelectedVariantId(variant.id);
+          setQuantity(Math.min(Math.max(1, variant.stock), saved.quantity));
+        }
+      }
+      setRestoredPublicProductId(productId);
+    });
+
+    return () => { active = false; };
+  }, [activeVariants, productId, restoredPublicProductId, surface]);
+
+  useEffect(() => {
+    if (surface === "public" && restoredPublicProductId === productId) {
+      savePublicProductSelection(productId, { selectedVariantId: selectedVariantId ?? "", quantity });
     }
-  }, ["selectedVariantId", "quantity"]);
+  }, [productId, quantity, restoredPublicProductId, selectedVariantId, surface]);
+
   const isWishlisted = useSelector((state: RootState) =>
     state.wishlist.items.some((item) => item.id === productId),
   );

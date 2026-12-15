@@ -3,8 +3,6 @@ import "server-only";
 import { cache } from "react";
 import type { AbstractIntlMessages } from "next-intl";
 import { DEFAULT_LOCALE } from "./registry";
-import { getStoredInterfaceCatalog } from "@/lib/translations/languages";
-import { contentHash, validateCatalog } from "@/lib/translations/validation";
 
 const bundled = {
   en: async () => {
@@ -16,35 +14,16 @@ const bundled = {
     return { ...core.default, ...website.default, ...admin.default, ...management.default, ...seo.default, ...notifications.default } as AbstractIntlMessages;
   },
 };
-const validatedStoredCatalogs = new WeakMap<object, string>();
-
 export const loadBundledMessages = cache(async (locale = DEFAULT_LOCALE): Promise<AbstractIntlMessages> => {
   const loader = bundled[locale as keyof typeof bundled];
   return loader ? loader() : {};
-});
-
-export const loadMessages = cache(async (locale: string): Promise<AbstractIntlMessages> => {
-  if (locale === DEFAULT_LOCALE) return loadBundledMessages(locale);
-  const source = await loadBundledMessages(DEFAULT_LOCALE);
-  const sourceHash = contentHash(source);
-  const stored = await getStoredInterfaceCatalog(locale, sourceHash);
-  if (stored) {
-    try {
-      if (validatedStoredCatalogs.get(stored) !== sourceHash) {
-        validateCatalog(source, stored);
-        validatedStoredCatalogs.set(stored, sourceHash);
-      }
-      return stored as AbstractIntlMessages;
-    } catch { console.error("A stored language catalog failed validation and is unavailable."); }
-  }
-  return loadBundledMessages(locale);
 });
 
 /** Active route namespaces only; administrator text is never sent to the storefront. */
 export function selectClientMessages(messages: AbstractIntlMessages, pathname: string): AbstractIntlMessages {
   const feature = pathname.split("/")[1];
   const selected = feature ? `Interface${feature[0].toUpperCase()}${feature.slice(1)}` : "InterfaceComponents";
-  const common = ["CommerceHandoff", "Navigation", "Language", "Loading", "States", "Validation", "InterfaceMessages", "InterfaceLayout", "InterfaceUi", "InterfaceProduct", "InterfacePolicy", "InterfaceAirwallex", "InterfaceComponents"];
+  const common = ["CommerceHandoff", "Navigation", "Loading", "States", "Validation", "InterfaceMessages", "InterfaceLayout", "InterfaceUi", "InterfaceProduct", "InterfacePolicy", "InterfaceAirwallex", "InterfaceComponents"];
   const isAdmin = pathname.startsWith("/admin");
   return Object.fromEntries(Object.entries(messages).filter(([namespace]) =>
     (isAdmin && (namespace.startsWith("Admin") || namespace === "translationManagement")) ||

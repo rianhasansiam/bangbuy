@@ -28,7 +28,7 @@ scripts/translation/start-local.sh --port 5001
 scripts/translation/verify-local.sh
 ```
 
-The installer creates `tools/libretranslate/.venv`, uses the committed platform-specific dependency lock with required SHA256 hashes for all 62 distributions, and checks `pip check`. Locked pip 26.2.1, setuptools 84.0.0 and wheel 0.45.1 bootstrap source builds without installing unpinned isolated build dependencies. English/Bengali match the currently published interface languages. Additional languages require selected models and a newly prepared, reviewed catalog.
+The installer creates `tools/libretranslate/.venv`, uses the committed platform-specific dependency lock with required SHA256 hashes for all 62 distributions, and checks `pip check`. Locked pip 26.2.1, setuptools 84.0.0 and wheel 0.45.1 bootstrap source builds without installing unpinned isolated build dependencies. English/Bengali match the bundled translation catalogs. The website interface uses English.
 
 Persistent state lives beneath `tools/libretranslate/state/`: `data/` holds Argos packages, `cache/` holds MiniSBD sentence models, and `config/`, `run/` and `logs/` hold local service state. These paths and all virtual environments are ignored by Git. The child process receives private XDG paths and `ARGOS_DEVICE_TYPE=cpu`, with one Argos inter-thread and two intra-threads. The helper also explicitly directs MiniSBD to its private cache because that library's macOS default ignores XDG cache paths. Bengali uses the pinned `hi` sentence-segmentation file through the official mapping; no Hindi translation model is installed. Model caches are not shared with unrelated applications. Keep both translation packages and sentence-boundary caches when backing up or updating. Starting a service does not erase models or approve website catalogs.
 
@@ -103,7 +103,7 @@ The URL and optional key stay server-only; do not use `NEXT_PUBLIC_*`. Optional 
 
 ## European language availability and selected models
 
-Actual available pairs come from the running native service, not the registry or downloaded package index. Initially selected models are English↔Bengali. All target European languages have registry entries with canonical code, English/native name, direction and separate availability, completeness/review and publication state. Existing English/Bengali catalogs are published; the French draft and all other unprepared locales remain unpublished. No European reference document was found in this repository.
+The running native service determines which language pairs are available. Initially selected models are English↔Bengali. All target European languages have registry entries with canonical code, English/native name, direction and separate availability, completeness/review and publication state. Existing English/Bengali catalogs are bundled, and the French catalog remains a draft.
 
 The freshly downloaded official index contained 100 packages. Both English directions were checked for all 28 target-language candidates: French (`fr`), German (`de`), Spanish (`es`), Italian (`it`), Portuguese (`pt`), Dutch (`nl`), Polish (`pl`), Czech (`cs`), Slovak (`sk`), Hungarian (`hu`), Romanian (`ro`), Bulgarian (`bg`), Slovenian (`sl`), Albanian (`sq`), Greek (`el`), Turkish (`tr`), Swedish (`sv`), Norwegian Bokmål (`nb`), Danish (`da`), Finnish (`fi`), Estonian (`et`), Latvian (`lv`), Lithuanian (`lt`), Ukrainian (`uk`), Russian (`ru`), Catalan (`ca`), Irish (`ga`) and Azerbaijani (`az`). Azerbaijani packages are version 1.5. These are download candidates; they are not installed native pairs. Consult the exact index and `/languages` before planning generation. [Official supported-model guide](https://docs.libretranslate.com/guides/supported_languages/).
 
@@ -132,7 +132,7 @@ npm run i18n:translations -- generate --locale fr --execute --max-characters 150
 npm run i18n:translations -- validate --locale fr --file translations/fr.json
 ```
 
-Human review is required before the following import/publication commands. `validate --locale fr` reports unchanged meaningful messages by key. Review shared words/names individually before acknowledging them; the flag does not create missing translations or prove linguistic accuracy.
+Human review is required before the following import and catalog publication commands. Publication here updates stored workflow state, while the website continues to serve English. `validate --locale fr` reports unchanged meaningful messages by key. Review shared words and names individually before acknowledging them.
 
 ```sh
 npm run i18n:translations -- import --locale fr --name French --native-name Français --file translations/fr.json --reviewed --reviewer local-reviewer --acknowledge-unchanged
@@ -195,6 +195,6 @@ npm run build
 npm run dev -- --hostname 127.0.0.1
 ```
 
-First visits must use English even when the browser prefers another language. Test selecting Bengali and English, refreshing, explicit locale URLs, login/cart retention, admin authorization, stored dynamic content, localized metadata/hreflang/sitemap and RTL layout. Stop the native translator and verify public pages still render stored translations promptly; restart it afterward. No order, payment or third-party message is needed for these checks.
+Verify that the site uses English even when the browser prefers another language or sends an old preference cookie. Check legacy locale redirects, login/cart retention, English metadata and sitemap output, admin authorization, and stored translation records. Stop the native translator, confirm English pages still render, and restart it after the check.
 
 Record the actual interpreter/package versions, pinned-model checks, outgoing language pairs, sample translation, loopback listener and offline-page results for the environment being prepared. Historical local checks do not establish its current state. No VPS setup is performed by these local commands.

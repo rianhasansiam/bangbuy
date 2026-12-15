@@ -8,6 +8,7 @@ import {
   invalidateProductSnapshots,
   productInvalidationSnapshot,
 } from "@/lib/cache/catalog-invalidation";
+import { DEFAULT_LOCALE } from "@/lib/i18n/registry";
 import { logAdminActivity } from "@/lib/services/admin-activity.service";
 import {
   getProductById,
@@ -18,12 +19,12 @@ import {
   updateProduct,
 } from "@/lib/services/product.service";
 import { updateProductSchema } from "@/lib/validations/product.validation";
-import { apiLocale, localizeProductSnapshots } from "@/lib/translations/public";
+import { localizeProductSnapshots } from "@/lib/translations/public";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 /** GET /api/products/[id] — public, returns product + category. */
-export async function GET(_request: NextRequest, context: RouteContext) {
+export async function GET(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
 
   try {
@@ -32,8 +33,11 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       ? await getProductById(id)
       : await getActiveProductById(id);
     if (!product) return jsonError(404, "Product not found.");
-    const serialized=serializeProduct(product, { includeBuyingPrice });
-    return ok(_request.nextUrl.searchParams.has("locale")?(await localizeProductSnapshots([serialized],await apiLocale(_request)))[0]:serialized);
+    const serialized = serializeProduct(product, { includeBuyingPrice });
+    const result = request.nextUrl.searchParams.has("locale")
+      ? (await localizeProductSnapshots([serialized], DEFAULT_LOCALE))[0]
+      : serialized;
+    return ok(result);
   } catch (error) {
     console.error("[products/[id].GET] failed", error);
     return jsonError(500, "Failed to fetch product.");

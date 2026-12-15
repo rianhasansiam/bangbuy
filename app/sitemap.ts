@@ -4,18 +4,15 @@ import { dependOnCatalogTags } from "@/lib/cache/catalog-dependency";
 import { catalogCacheTags } from "@/lib/cache/catalog-tags";
 import { prisma } from "@/lib/db/prisma";
 import { absoluteUrl } from "@/lib/seo/site";
-import { getPublishedLanguages } from "@/lib/i18n/server";
 import { DEFAULT_LOCALE } from "@/lib/i18n/registry";
-import { localizeHref } from "@/lib/i18n/paths";
-import { localizedAlternates } from "@/lib/seo/metadata";
-import { PREPARED_STATIC_PATHS } from "@/lib/seo/localized-metadata";
+import { replaceLocaleHref } from "@/lib/i18n/paths";
 import { getPublishedEntityLocales } from "@/lib/translations/service";
 
 /**
  * Dynamic sitemap for BangBuy.
  *
- * Lists the static public pages plus every ACTIVE category, brand, and
- * product. Inactive/soft-deleted rows and private routes are excluded.
+ * Lists static public pages and active catalog entries with complete
+ * English content.
  * A catalog read failure is allowed to fail regeneration so Next retains
  * the last complete ISR result instead of caching a partial sitemap.
  */
@@ -96,23 +93,17 @@ function effectiveActiveCategoryIds(categories: CategorySitemapRow[]) {
   );
 }
 
+function entryFor(
+  path: string,
+  input: Omit<MetadataRoute.Sitemap[number], "url">,
+): MetadataRoute.Sitemap[number] {
+  return { ...input, url: absoluteUrl(replaceLocaleHref(path, DEFAULT_LOCALE)) };
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await dependOnCatalogTags([catalogCacheTags.sitemap]);
-  const publishedLocales = (await getPublishedLanguages()).map((language) => language.code);
-  const entriesFor = (
-    path: string,
-    locales: readonly string[],
-    input: Omit<MetadataRoute.Sitemap[number], "url" | "alternates">,
-  ): MetadataRoute.Sitemap => {
-    const ready = locales.filter((locale) => publishedLocales.includes(locale));
-    return ready.map((locale) => ({
-      ...input,
-      url: absoluteUrl(localizeHref(path, locale)),
-      alternates: { languages: localizedAlternates(path, ready, publishedLocales) },
-    }));
-  };
-  const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.flatMap((route) =>
-    entriesFor(route.path, PREPARED_STATIC_PATHS[route.path] ? publishedLocales : [DEFAULT_LOCALE], {
+  const staticEntries = STATIC_ROUTES.map((route) =>
+    entryFor(route.path, {
       lastModified: STATIC_CONTENT_LAST_MODIFIED,
       changeFrequency: route.changeFrequency,
       priority: route.priority,
@@ -137,14 +128,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   const activeCategoryIds = effectiveActiveCategoryIds(categories);
-  const categoryLocales = await getPublishedEntityLocales("category", [...activeCategoryIds], ["name", "description", "seoTitle", "metaDescription"]);
-  const categoryEntries: MetadataRoute.Sitemap = categories
-    .filter((category) => activeCategoryIds.has(category.id))
-    .flatMap((category) => entriesFor(`/categories/${category.path}`, categoryLocales.get(category.id) ?? [], {
+  const categoryLocales = await getPublishedEntityLocales(
+    "category",
+    [...activeCategoryIds],
+    ["name", "description", "seoTitle", "metaDescription"],
+  );
+  const categoryEntries = categories
+    .filter((category) =>
+      activeCategoryIds.has(category.id) && categoryLocales.get(category.id)?.includes(DEFAULT_LOCALE),
+    )
+    .map((category) =>
+      entryFor(`/categories/${category.path}`, {
         lastModified: category.updatedAt,
         changeFrequency: "weekly",
         priority: category.parentId ? 0.65 : 0.7,
-      }));
+      }),
+    );
 
   try {
     const [products, brands]: [ProductSitemapRow[], BrandSitemapRow[]] =
@@ -165,19 +164,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       getPublishedEntityLocales("product", products.map((product) => product.id), ["name", "description", "descriptionBlocks", "seoTitle", "metaDescription"]),
       getPublishedEntityLocales("brand", brands.map((brand) => brand.id), ["description", "seoTitle", "metaDescription"]),
     ]);
-    const productEntries: MetadataRoute.Sitemap = products
-      .filter((product) => activeCategoryIds.has(product.categoryId))
-      .flatMap((product) => entriesFor(`/products/${product.slug}`, productLocales.get(product.id) ?? [], {
+    const productEntries = products
+      .filter((product) =>
+        activeCategoryIds.has(product.categoryId) && productLocales.get(product.id)?.includes(DEFAULT_LOCALE),
+      )
+      .map((product) =>
+        entryFor(`/products/${product.slug}`, {
           lastModified: product.updatedAt,
           changeFrequency: "weekly",
           priority: 0.8,
-        }));
-    const brandEntries: MetadataRoute.Sitemap = brands.flatMap((brand) =>
-      entriesFor(`/brands/${brand.slug}`, brandLocales.get(brand.id) ?? [], {
-        lastModified: brand.updatedAt,
-        changeFrequency: "weekly",
-        priority: 0.7,
-      }));
+        }),
+      );
+    const brandEntries = brands
+      .filter((brand) => brandLocales.get(brand.id)?.includes(DEFAULT_LOCALE))
+      .map((brand) =>
+        entryFor(`/brands/${brand.slug}`, {
+          lastModified: brand.updatedAt,
+          changeFrequency: "weekly",
+          priority: 0.7,
+        }),
+      );
 
     return [
       ...staticEntries,

@@ -30,7 +30,6 @@ import {
   toProductQueryInput,
 } from "@/lib/catalog/products-page-query";
 import { cn } from "@/lib/utils";
-import PublicContentNotice from "@/components/i18n/PublicContentNotice";
 
 import FilterSidebar, {
   type CatalogFilterState,
@@ -285,7 +284,6 @@ export default function ProductsExplorer({
           </div>
 
           <main className="min-w-0 flex-1">
-            <PublicContentNotice available={!products.some(product=>product.translationAvailable===false)}/>
             <ProductToolbar
               resultsCount={products.length}
               totalCount={meta.total}

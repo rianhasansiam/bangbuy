@@ -9,14 +9,12 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { localizeBrandSnapshots } from "@/lib/translations/public";
-import PublicContentNotice from "@/components/i18n/PublicContentNotice";
 
 import ProductCard from "@/components/product/ProductCard";
 import JsonLd from "@/components/seo/JsonLd";
 import { breadcrumbJsonLd, collectionPageJsonLd } from "@/lib/seo/json-ld";
 import { noIndexMetadata } from "@/lib/seo/metadata";
 import { buildLocalizedMetadata } from "@/lib/seo/localized-metadata";
-import { getPublishedEntityLocales } from "@/lib/translations/service";
 import { getTranslations } from "next-intl/server";
 import { siteConfig } from "@/lib/seo/site";
 import {
@@ -73,14 +71,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
   if (slug !== brand.slug) permanentRedirect(`/brands/${brand.slug}`);
 
-  const readyLocales = await getPublishedEntityLocales("brand", [brand.id], ["description", "seoTitle", "metaDescription"]);
   return buildLocalizedMetadata({
     title: brand.seoTitle?.trim() || translate("brandTitle", { brand: brand.name }),
     description: brandDescription(brand, translate("brandDescription", { count: brand.productCount, brand: brand.name, site: siteConfig.name })),
     path: `/brands/${brand.slug}`,
     image: brand.ogImage?.trim() || brand.logo,
     keywords: [brand.name, `${brand.name} products`, `buy ${brand.name}`],
-    preparedLocales: readyLocales.get(brand.id) ?? [],
     index: brand.translationAvailable,
   }, "InterfaceBrandsSlugPage");
 }
@@ -118,7 +114,6 @@ export default async function BrandPage({ params }: Props) {
     <main className="min-h-screen bg-brand-light-bg">
       <JsonLd data={schemas} />
       <div className="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8 lg:px-6">
-        <PublicContentNotice available={brand.translationAvailable}/>
         <nav aria-label={i18n("Breadcrumb")} className="mb-5 text-sm text-gray-500">
           <Link href="/" className="hover:text-brand-red">
             {i18n("Home")}</Link>

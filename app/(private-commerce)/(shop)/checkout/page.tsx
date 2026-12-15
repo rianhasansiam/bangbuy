@@ -1,5 +1,4 @@
 "use client";
-import { useLocaleDraft, useLocaleSwitchGuard } from "@/components/i18n/useLocaleDraft";
 import { useInterfaceTranslations } from "@/components/i18n/translate";
 
 
@@ -134,20 +133,10 @@ function CheckoutPageInner() {
   );
 
   const [form, setForm] = useState<CustomerFormState>(EMPTY_FORM);
-  useLocaleDraft("checkout-delivery", form, setForm, [
-    "customerName", "customerPhone", "customerEmail", "customerAddress",
-    "customerCity", "deliveryZone", "customerPostalCode", "customerNote",
-  ]);
   const [paymentMethod, setPaymentMethod] =
     useState<CheckoutPaymentMethod>("CASH_ON_DELIVERY");
   const [promoCode, setPromoCode] = useState<string>(carriedPromo ?? "");
   const [appliedPromo, setAppliedPromo] = useState<string | null>(carriedPromo);
-  const checkoutChoices = { paymentMethod, promoCode, appliedPromo: appliedPromo ?? "" };
-  useLocaleDraft("checkout-choices", checkoutChoices, (update) => {
-    const next = typeof update === "function" ? update(checkoutChoices) : update;
-    if (["CASH_ON_DELIVERY", "AIRWALLEX", "SSLCOMMERZ"].includes(next.paymentMethod)) setPaymentMethod(next.paymentMethod);
-    setPromoCode(next.promoCode); setAppliedPromo(next.appliedPromo || null);
-  }, ["paymentMethod", "promoCode", "appliedPromo"]);
   const [promoFeedback, setPromoFeedback] = useState<{
     tone: "success" | "error";
     message: string;
@@ -161,21 +150,11 @@ function CheckoutPageInner() {
   const [previewToken, setPreviewToken] = useState(0);
 
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
-  useLocaleSwitchGuard(isPlacingOrder);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const submitInFlightRef = useRef(false);
   const checkoutTrackedRef = useRef(false);
   const checkoutIdempotencyAttemptRef =
     useRef<CheckoutIdempotencyAttempt | null>(null);
-  const [savedCheckoutAttempt, setSavedCheckoutAttempt] = useState<CheckoutIdempotencyAttempt | null>(null);
-  const attemptDraft = savedCheckoutAttempt ?? { fingerprint: "", key: "" };
-  useLocaleDraft("checkout-idempotency", attemptDraft, (update) => {
-    const next = typeof update === "function" ? update(attemptDraft) : update;
-    if (next.fingerprint && /^[0-9a-f-]{36}$/i.test(next.key)) {
-      checkoutIdempotencyAttemptRef.current = next;
-      setSavedCheckoutAttempt(next);
-    }
-  }, ["fingerprint", "key"]);
 
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<keyof CustomerFormState, string>>
@@ -582,7 +561,6 @@ function CheckoutPageInner() {
         () => window.crypto.randomUUID(),
       );
       checkoutIdempotencyAttemptRef.current = attempt;
-      setSavedCheckoutAttempt(attempt);
       checkoutRequest.idempotencyKey = attempt.key;
 
       const result = await placeCheckoutOrder(checkoutRequest);
@@ -728,7 +706,6 @@ function CheckoutPageInner() {
         ) : (
           <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
             <fieldset
-              data-locale-recoverable
               disabled={isPlacingOrder}
               className="flex min-w-0 flex-col gap-5"
             >

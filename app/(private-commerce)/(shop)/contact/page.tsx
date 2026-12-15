@@ -8,7 +8,6 @@ import FAQSection from "./components/FAQSection";
 import SocialConnect from "./components/SocialConnect";
 import { buildLocalizedMetadata } from "@/lib/seo/localized-metadata";
 import { siteConfig } from "@/lib/seo/site";
-import PreparedLanguageLinks from "@/components/i18n/PreparedLanguageLinks";
 
 export const revalidate = 3600;
 
@@ -31,7 +30,6 @@ export default function ContactPage() {
         <ContactMap />
         <FAQSection />
         <SocialConnect />
-        <PreparedLanguageLinks pathname="/contact" />
       </div>
     </div>
   );

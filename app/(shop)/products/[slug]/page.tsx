@@ -57,9 +57,7 @@ import { initialVariantSelectionId } from "./components/variant-selection";
 import CurrencyAmount from "@/components/currency/CurrencyAmount";
 import { localizeProductDetail, localizeProductSnapshots } from "@/lib/translations/public";
 import { getRequestLocale } from "@/lib/i18n/server";
-import PublicContentNotice from "@/components/i18n/PublicContentNotice";
 import { buildLocalizedMetadata } from "@/lib/seo/localized-metadata";
-import { getPublishedEntityLocales } from "@/lib/translations/service";
 import { localizeHref } from "@/lib/i18n/paths";
 import { getTranslations } from "next-intl/server";
 
@@ -346,10 +344,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     });
   const brandName = product.brand?.name ?? null;
   const manufacturerName = product.manufacturer?.name ?? null;
-  const readyLocales = await getPublishedEntityLocales("product", [product.id], ["name", "description", "descriptionBlocks", "seoTitle", "metaDescription"]);
   const localizedMetadata = await buildLocalizedMetadata({
     title, description, path: `/products/${product.slug}`,
-    preparedLocales: readyLocales.get(product.id) ?? [],
     index: product.translationAvailable,
   }, "InterfaceProductsSlugPage");
 
@@ -641,7 +637,6 @@ export default async function ProductDetailsPage({ params }: Props) {
         />
       )}
       <div className="max-w-7xl mx-auto px-3 py-6 sm:px-4 lg:px-6">
-        <PublicContentNotice available={product.translationAvailable}/>
         <Breadcrumbs items={breadcrumbItems} />
 
         <ProductCrawlerFacts

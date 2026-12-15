@@ -13,7 +13,7 @@ Stop any previously deployed conversion worker and remove its saved restart conf
 1. Pause the release and retain a bounded failure report plus the failed and previous artifacts. Trigger recovery for lost cart/session/guest access, unauthorized receipt access, failed payment return, private API exposure, wrong served build/configuration or material stock/payment failures.
 2. Stop only the named BangBuy process before replacing its source/dependencies/build in the existing application directory. Preserve persistent uploads, database contents and protected configuration. Do not create a second manager or restart all applications.
 3. If the release changed Nginx, restore only the reviewed BangBuy files and run the confirmed Nginx syntax test before an authorized reload. Coordinate origin changes with the tested legacy-host compatibility plan.
-4. Start the verified compatible application through the existing manager. Check the actual served build ID, both legacy hosts, cart/checkout/login, guest receipt authorization, prices/stock, language and authoritative payment status. Preserve restricted CSP, no-store/no-referrer on private pages and private API isolation.
+4. Start the verified compatible application through the existing manager. Check the actual served build ID, both legacy hosts, cart/checkout/login, guest receipt authorization, prices/stock, English canonical URLs and authoritative payment status. Preserve restricted CSP, no-store/no-referrer on private pages and private API isolation.
 
 An older artifact may contain removed tracking integrations. Prepare and verify a compatible rollback artifact that preserves removal before serving it. Check actual browser assets/network behavior; no removed API endpoint can control an old artifact.
 

@@ -9,7 +9,6 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { localizeCategorySnapshots } from "@/lib/translations/public";
-import PublicContentNotice from "@/components/i18n/PublicContentNotice";
 
 import ProductCard from "@/components/product/ProductCard";
 import JsonLd from "@/components/seo/JsonLd";
@@ -20,7 +19,6 @@ import {
 } from "@/lib/seo/catalog-metadata";
 import { noIndexMetadata } from "@/lib/seo/metadata";
 import { buildLocalizedMetadata } from "@/lib/seo/localized-metadata";
-import { getPublishedEntityLocales } from "@/lib/translations/service";
 import { getTranslations } from "next-intl/server";
 import {
   getActiveCategoryByPath,
@@ -97,7 +95,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       totalProductCount: category.totalProductCount,
     }, locale, translate);
 
-  const readyLocales = await getPublishedEntityLocales("category", [category.id], ["name", "description", "seoTitle", "metaDescription"]);
   return buildLocalizedMetadata({
     title:
       category.seoTitle?.trim() ||
@@ -110,7 +107,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     path: `/categories/${category.path}`,
     image: category.ogImage?.trim() || category.image,
     keywords: [category.name, ...category.breadcrumb.map((item) => item.name)],
-    preparedLocales: readyLocales.get(category.id) ?? [],
     index: category.translationAvailable,
   }, "InterfaceCategoriesSegmentsPage");
 }
@@ -157,7 +153,6 @@ export default async function CategoryPage({ params }: Props) {
       />
 
       <div className="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8 lg:px-6">
-        <PublicContentNotice available={category.translationAvailable}/>
         <nav aria-label={i18n("Breadcrumb")} className="mb-5 text-sm text-gray-500">
           <ol className="flex min-w-0 flex-wrap items-center gap-1.5">
             {crumbs.map((crumb, index) => {

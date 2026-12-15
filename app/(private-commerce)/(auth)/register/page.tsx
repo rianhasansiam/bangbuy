@@ -1,5 +1,4 @@
 "use client";
-import { useLocaleDraft, useLocaleSwitchGuard } from "@/components/i18n/useLocaleDraft";
 import { useInterfaceTranslations } from "@/components/i18n/translate";
 
 
@@ -65,7 +64,6 @@ export default function RegisterPage() {
   const [currentStep, setCurrentStep] = useState<RegisterStep>(0);
   const [status, setStatus] = useState<RegisterStatus>("idle");
   const [form, setForm] = useState<RegisterForm>(INITIAL_FORM);
-  useLocaleDraft("register-profile", form, setForm, ["name", "email", "phone", "city", "agreeToTerms"]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [visiblePasswordField, setVisiblePasswordField] =
     useState<PasswordField | null>(null);
@@ -82,7 +80,6 @@ export default function RegisterPage() {
 
   const isLastStep = currentStep === REGISTER_STEPS.length - 1;
   const isSubmitting = status === "submitting";
-  useLocaleSwitchGuard(isSubmitting);
 
   const updateField = <Field extends keyof RegisterForm>(
     field: Field,
@@ -166,7 +163,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <main data-locale-recoverable className="relative isolate min-h-screen overflow-hidden bg-brand-light-bg">
+    <main className="relative isolate min-h-screen overflow-hidden bg-brand-light-bg">
       <AuthBackground />
 
       <section className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 gap-6 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:py-12">

@@ -5,11 +5,10 @@ import { useTranslations } from "next-intl";
 import { Search, ShoppingCart, Heart, User, Menu } from "lucide-react";
 import Link from "@/lib/i18n/navigation";
 import { DesktopCategoryMenu, MobileCategoryMenu } from "./CategoryNavigation";
-import LanguageSelector, { type SelectableLanguage } from "@/components/i18n/LanguageSelector";
 import type { PublicCategoryNode } from "@/features/categories/api";
 
 /** Anonymous navigation. Personal badges, profile dropdown and free-text search live in commerce. */
-export default function PublicNavbar({ categories, languages }: { categories: PublicCategoryNode[]; languages: SelectableLanguage[] }) {
+export default function PublicNavbar({ categories }: { categories: PublicCategoryNode[] }) {
   const t = useTranslations("Navigation");
   const [open, setOpen] = useState(false);
   return <header className="sticky top-0 z-40 border-b border-brand-border bg-white">
@@ -20,9 +19,8 @@ export default function PublicNavbar({ categories, languages }: { categories: Pu
       <Link href="/profile" aria-label={t("user")} className="rounded-xl p-3 hover:bg-brand-light-bg"><User className="h-5 w-5" /></Link>
       <Link href="/wishlist" aria-label={t("wishlist")} className="rounded-xl p-3 hover:bg-brand-light-bg"><Heart className="h-5 w-5" /></Link>
       <Link href="/cart" aria-label={t("cart")} className="rounded-xl p-3 hover:bg-brand-light-bg"><ShoppingCart className="h-5 w-5" /></Link>
-      <LanguageSelector languages={languages} />
       <button type="button" aria-label={t("openMenu")} aria-expanded={open} onClick={() => setOpen(value => !value)} className="rounded-xl p-3 xl:hidden"><Menu className="h-5 w-5" /></button>
-      {open && <div className="w-full border-t border-brand-border pt-3 xl:hidden"><LanguageSelector languages={languages} mobile /><MobileCategoryMenu categories={categories} onNavigate={() => setOpen(false)} /><Link href="/products" className="block p-3">{t("allProducts")}</Link><Link href="/contact" className="block p-3">{t("contact")}</Link></div>}
+      {open && <div className="w-full border-t border-brand-border pt-3 xl:hidden"><MobileCategoryMenu categories={categories} onNavigate={() => setOpen(false)} /><Link href="/products" className="block p-3">{t("allProducts")}</Link><Link href="/contact" className="block p-3">{t("contact")}</Link></div>}
     </nav>
   </header>;
 }

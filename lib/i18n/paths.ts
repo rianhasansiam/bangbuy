@@ -37,11 +37,3 @@ export function localizeHref(href: string, locale: string): string {
   if (splitLocalePath(pathname).locale) return href;
   return replaceLocaleHref(href, locale);
 }
-
-/** Preference is considered only for legacy, unprefixed URLs. */
-export function resolveNavigationLocale(explicit: unknown, saved: unknown, published: readonly string[]): string {
-  const urlLocale = normalizeLocale(explicit);
-  if (urlLocale) return published.includes(urlLocale) ? urlLocale : DEFAULT_LOCALE;
-  const savedLocale = normalizeLocale(saved);
-  return savedLocale && published.includes(savedLocale) ? savedLocale : DEFAULT_LOCALE;
-}

@@ -20,7 +20,7 @@ The prepared application launcher reads an owned mode-0600 environment file outs
 
 ## Verification and recovery
 
-Check the served build ID, both legacy hosts, language switching, catalog variants, cart and Buy now, guest and registered checkout, receipt authorization, stock/prices and authoritative payment status. Verify restricted CSP and no-store/no-referrer on private documents. Browser assets and network traces must contain no application-owned Meta bootstrap or delivery.
+Check the served build ID, both legacy hosts, English page rendering and legacy locale redirects, catalog variants, cart and Buy now, guest and registered checkout, receipt authorization, stock/prices and authoritative payment status. Verify restricted CSP and no-store/no-referrer on private documents. Browser assets and network traces must contain no application-owned Meta bootstrap or delivery.
 
 For an independently configured two-origin staging deployment, run the GET-only checker:
 

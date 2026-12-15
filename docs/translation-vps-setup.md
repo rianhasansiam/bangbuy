@@ -22,7 +22,7 @@ scripts/translation/verify-local.sh --port 5001
 scripts/translation/stop-local.sh
 ```
 
-Only English/Bengali models are initially required because those interface catalogs are published. `models.lock.json` pins both Argos 1.9 archives and MiniSBD English/Hindi sentence files with four SHA256 hashes; the official Bengali sentence splitter uses Hindi. The installer verifies hashes and the service verifies installed model files before reuse. Extend the reviewed model lock only after confirming real source-to-target availability and model quality; unsupported languages accept manually reviewed catalogs.
+English/Bengali models support the bundled translation catalogs. `models.lock.json` pins both Argos 1.9 archives and MiniSBD English/Hindi sentence files with four SHA256 hashes. The official Bengali sentence splitter uses Hindi. The installer verifies hashes and the service verifies installed model files before reuse. Extend the reviewed model lock after confirming real source-to-target availability and model quality.
 
 Preserve all of `tools/libretranslate/state/data/`, `state/cache/` and `state/config/`, plus `runtime.json` and the active/previous venv paths. The controller supplies private XDG directories and overrides MiniSBD's cache after importing Argos. Model downloads happen during the explicit bootstrap step; serving uses already validated local files. Bootstrap needs temporary outbound HTTPS access to official package/model sources. Redis and external storage services are not required: the selected service uses the upstream in-memory defaults.
 
@@ -90,7 +90,7 @@ npm run i18n:translations -- status
 
 Run those later in the normal app deployment environment. Set provider timeout 60,000 ms, character limit 5,000, batch size 20, `TRANSLATION_CONCURRENCY=1`, `TRANSLATION_BATCH_LIMIT=25` and `TRANSLATION_CHARACTER_LIMIT=50000`. Supervise a separate bounded job command, for example `npm run i18n:translations -- worker --reviewer operator-id --limit 5 --interval 5000`, with the actual approved reviewer identifier. Serving the translation API alone does not run database jobs.
 
-Validate admin RBAC, English default, explicit-locale precedence, preference/auth/cart/checkout persistence, metadata and sitemap behavior before rollout. Capability refresh does not publish a language. Only complete reviewed catalogs and approved public-content translations may become public; retain existing English/Bengali content, preferences and manual approvals. Public pages read stored translations with source-English fallback when the engine is offline, without translation HTTP calls during rendering.
+Validate admin authorization, English rendering, legacy locale redirects, auth/cart/checkout persistence, and English metadata and sitemap behavior before rollout. Retain stored catalogs and manual approvals. Provider availability supports administrative translation workflows. The public site continues to render in English when the engine is offline.
 
 ## Updates, backup and rollback
 

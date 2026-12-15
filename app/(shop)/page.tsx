@@ -12,7 +12,6 @@ import { buildLocalizedMetadata } from "@/lib/seo/localized-metadata";
 import { siteConfig } from "@/lib/seo/site";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { localizeCategorySnapshots } from "@/lib/translations/public";
-import PublicContentNotice from "@/components/i18n/PublicContentNotice";
 
 export const revalidate = 600;
 
@@ -57,7 +56,6 @@ export default async function Home() {
   return (
     <main>
       <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 py-4">
-        <PublicContentNotice available={!categories.some(category=>!category.translationAvailable||category.products.some(product=>(product as {translationAvailable?:boolean}).translationAvailable===false))&&!carouselBanners.some(banner=>!banner.translationAvailable)}/>
         <CaroselBanner slides={slides} />
       </div>
       <div className="mx-auto max-w-7xl px-3 pb-8 sm:px-4 lg:px-6">

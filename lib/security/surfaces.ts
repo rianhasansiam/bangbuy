@@ -68,8 +68,7 @@ export function resolveSurfaceRequestUrl(request: Pick<Request, "url" | "headers
 
 /** Explicit anonymous operations only. Never expose session, user, cart or order handlers. */
 export function isPublicApiAllowed(pathname: string, method: string): boolean {
-  if (method === "GET" && /^\/api\/(?:products(?:\/[^/]+)?|categories(?:\/[^/]+)?|brands(?:\/[^/]+)?|manufacturers(?:\/[^/]+)?|reviews|catalog\/(?:search|facets))$/.test(pathname)) return true;
-  return /^\/api\/public\/language$/.test(pathname) && ["GET", "POST"].includes(method);
+  return method === "GET" && /^\/api\/(?:products(?:\/[^/]+)?|categories(?:\/[^/]+)?|brands(?:\/[^/]+)?|manufacturers(?:\/[^/]+)?|reviews|catalog\/(?:search|facets))$/.test(pathname);
 }
 
 /** Only relative first-party navigation is remapped. No caller-supplied origin is trusted. */

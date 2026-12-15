@@ -19,24 +19,22 @@ A Bangladesh-focused, mobile-first e-commerce storefront and administration plat
 | Image Uploads | VPS filesystem, Nginx, Sharp; restricted SSH for local development |
 | PDF Generation | jsPDF + jsPDF AutoTable |
 | Package Manager | npm |
-| Internationalization | next-intl; reviewed English/Bengali catalogs and persisted locale preferences |
+| Internationalization | next-intl, English site interface and retained translation catalogs |
 | Automatic Translation | Native Python-venv LibreTranslate, server-only controlled generation/jobs |
 
 ---
 
 ## Installation Guide
 
-For multilingual development, use a dedicated local database and follow
-[the local translation setup](docs/translation-local-setup.md). The existing
-production database tunnel described below is outside this local-only phase.
-See [translation architecture and verification](docs/translation-architecture.md)
-and the separate [future native VPS runbook](docs/translation-vps-setup.md).
-LibreTranslate uses a dedicated Python 3.11 virtual environment and persistent
-local model storage; no container tools are required. The verified native endpoint
-is `http://127.0.0.1:5001`; export `LIBRETRANSLATE_URL` before app commands.
-Run `scripts/translation/install-local.sh --python python3.11`,
-`scripts/translation/start-local.sh`, and `scripts/translation/verify-local.sh`;
-see the guide for the exact interpreter, local database and stop/update commands.
+The website uses English and keeps `/en` URLs. For translation tooling
+development, use a dedicated local database. LibreTranslate runs in a dedicated
+Python 3.11 virtual environment, uses persistent local model storage, and defaults
+to `http://127.0.0.1:5001`. [Local translation setup](docs/translation-local-setup.md), [Translation architecture](docs/translation-architecture.md), [Translation VPS runbook](docs/translation-vps-setup.md).
+
+To work on the translation service locally, run
+`scripts/translation/install-local.sh --python python3.11`,
+`scripts/translation/start-local.sh`, and `scripts/translation/verify-local.sh`.
+Export `LIBRETRANSLATE_URL` when testing the worker or translation CLI.
 
 ### Prerequisites
 

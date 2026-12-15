@@ -19,7 +19,6 @@ import Link, { usePathname } from "@/lib/i18n/navigation";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import LanguageSelector, { type SelectableLanguage } from "@/components/i18n/LanguageSelector";
 import { localizeHref } from "@/lib/i18n/paths";
 import { getLocaleDefinition } from "@/lib/i18n/registry";
 import { signOut } from "next-auth/react";
@@ -63,11 +62,9 @@ const HOVER_CLOSE_DELAY_MS = 120;
 
 export default function Navbar({
   categories = [],
-  languages = [],
   initialMobileMenuOpen = false,
 }: {
   categories?: PublicCategoryNode[];
-  languages?: SelectableLanguage[];
   /** Explicit initial presentation for SSR previews; visitor navigation starts closed. */
   initialMobileMenuOpen?: boolean;
 }) {
@@ -266,7 +263,6 @@ export default function Navbar({
 
         {/* RIGHT ICONS */}
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-          <LanguageSelector languages={languages} />
           {!user && (
             <Link
               href="/login"
@@ -520,7 +516,6 @@ export default function Navbar({
         </div>
 
         <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <LanguageSelector languages={languages} mobile />
           <MobileCategoryMenu
             categories={categories}
             onNavigate={() => setMobileMenuOpen(false)}

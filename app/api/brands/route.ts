@@ -5,13 +5,14 @@ import { isAdminRequest, requireAdmin } from "@/lib/api/guards";
 import { created, jsonError, ok } from "@/lib/api/response";
 import { invalidateBrandMutation } from "@/lib/cache/catalog-invalidation";
 import { logAdminActivity } from "@/lib/services/admin-activity.service";
+import { DEFAULT_LOCALE } from "@/lib/i18n/registry";
 import { createBrand, listBrands } from "@/lib/services/brand.service";
 import { handleServiceError } from "@/lib/services/service-error";
 import {
   brandQuerySchema,
   createBrandSchema,
 } from "@/lib/validations/brand.validation";
-import { apiLocale, localizeBrandSnapshots } from "@/lib/translations/public";
+import { localizeBrandSnapshots } from "@/lib/translations/public";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,10 @@ export async function GET(request: NextRequest) {
       ? parsed.data
       : { ...parsed.data, status: "ACTIVE" as const };
     const { items, meta } = await listBrands(query);
-    return ok(request.nextUrl.searchParams.has("locale")?await localizeBrandSnapshots(items,await apiLocale(request)):items, meta);
+    const result = request.nextUrl.searchParams.has("locale")
+      ? await localizeBrandSnapshots(items, DEFAULT_LOCALE)
+      : items;
+    return ok(result, meta);
   } catch (error) {
     return handleServiceError("brands.GET", error);
   }

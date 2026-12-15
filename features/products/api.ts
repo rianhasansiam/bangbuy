@@ -1,5 +1,5 @@
 import { readApiError } from "@/features/http/api-envelope";
-import { addActiveApiLocale } from "@/lib/i18n/api-locale";
+import { DEFAULT_LOCALE } from "@/lib/i18n/registry";
 
 export type ProductSortOption =
   | "popular"
@@ -309,6 +309,7 @@ export async function fetchProductsFromApi(
   const pageSize = query.pageSize ?? 12;
   const params = new URLSearchParams({
     status: "ACTIVE",
+    locale: DEFAULT_LOCALE,
     page: String(page),
     pageSize: String(pageSize),
     sort: query.sort ?? "popular",
@@ -325,7 +326,7 @@ export async function fetchProductsFromApi(
   addQueryValue(params, "stock", query.stock);
   addQueryValue(params, "minRating", query.minRating);
 
-  const response = await fetch(`/api/products?${addActiveApiLocale(params).toString()}`, {
+  const response = await fetch(`/api/products?${params}`, {
     signal: options?.signal,
   });
   const envelope = await readResponse<unknown>(response, "Failed to fetch products.");
@@ -363,7 +364,7 @@ export async function searchCatalogFromApi(
     productLimit: String(options?.productLimit ?? 6),
     categoryLimit: String(options?.categoryLimit ?? 5),
   });
-  const response = await fetch(`/api/catalog/search?${addActiveApiLocale(params).toString()}`, {
+  const response = await fetch(`/api/catalog/search?${params}`, {
     signal: options?.signal,
   });
   const envelope = await readResponse<unknown>(response, "Failed to search catalog.");

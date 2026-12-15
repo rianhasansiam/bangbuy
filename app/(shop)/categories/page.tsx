@@ -11,7 +11,6 @@ import { buildLocalizedMetadata } from "@/lib/seo/localized-metadata";
 import { getActiveCategoryTree, type CategoryDto } from "@/lib/services/category.service";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { localizeCategorySnapshots } from "@/lib/translations/public";
-import PublicContentNotice from "@/components/i18n/PublicContentNotice";
 
 export const revalidate = 1800;
 
@@ -68,7 +67,6 @@ export default async function CategoryDirectoryPage() {
     <main className="min-h-screen bg-brand-light-bg">
       <JsonLd data={[breadcrumb, collection]} />
       <div className="mx-auto max-w-7xl px-3 py-8 sm:px-4 lg:px-6 lg:py-12">
-        <PublicContentNotice available={!roots.some(category=>!category.translationAvailable)}/>
         <nav aria-label={i18n("Breadcrumb")} className="mb-5 text-sm text-gray-500">
           <Link href="/" className="hover:text-brand-red">{i18n("Home")}</Link>
           <span aria-hidden className="mx-2">/</span>

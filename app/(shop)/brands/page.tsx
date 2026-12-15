@@ -12,7 +12,6 @@ import { siteConfig } from "@/lib/seo/site";
 import { getPublicBrands } from "@/lib/services/brand.service";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { localizeBrandSnapshots } from "@/lib/translations/public";
-import PublicContentNotice from "@/components/i18n/PublicContentNotice";
 import { getTranslations } from "next-intl/server";
 
 export const revalidate = 1800;
@@ -48,7 +47,6 @@ export default async function BrandDirectoryPage() {
     <main className="min-h-screen bg-brand-light-bg">
       <JsonLd data={schemas} />
       <div className="mx-auto max-w-7xl px-3 py-8 sm:px-4 lg:px-6 lg:py-12">
-        <PublicContentNotice available={!brands.some(brand=>!brand.translationAvailable)}/>
         <nav aria-label={i18n("Breadcrumb")} className="mb-5 text-sm text-gray-500">
           <Link href="/" className="hover:text-brand-red">
             {i18n("Home")}</Link>

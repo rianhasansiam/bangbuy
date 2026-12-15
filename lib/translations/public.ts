@@ -1,14 +1,9 @@
 import "server-only";
-import { getPublishedLanguages, getRequestLocale } from "@/lib/i18n/server";
-import { DEFAULT_LOCALE, normalizeLocale } from "@/lib/i18n/registry";
+import { getRequestLocale } from "@/lib/i18n/server";
 import { localizePublicCollection, type LocalizedPublic } from "./service";
 
 type Row={id:string;[key:string]:unknown};
 const record=(value:unknown):Row|null=>value&&typeof value==="object"&&!Array.isArray(value)&&"id" in value?value as Row:null;
-export async function apiLocale(request:Request):Promise<string>{
-  const code=normalizeLocale(new URL(request.url).searchParams.get("locale"));
-  return code && (await getPublishedLanguages()).some(row=>row.code===code)?code:DEFAULT_LOCALE;
-}
 
 export async function localizeProductSnapshots<T extends {id:string}>(items:T[],locale:string):Promise<LocalizedPublic<T>[]> {
   const localized=await localizePublicCollection("product",items,locale);

@@ -2,11 +2,8 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
 import { getCatalogRedirectByPath } from "@/lib/services/catalog-redirect.service";
-import { getPublishedLanguages } from "@/lib/i18n/server";
-import { getProfileLocale } from "@/lib/i18n/preferences";
-import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_HEADER, PATH_HEADER, URL_HEADER } from "@/lib/i18n/registry";
-import { loadMessages } from "@/lib/i18n/catalogs";
-import { isLocaleExcludedPath, replaceLocaleHref, resolveNavigationLocale, splitLocalePath } from "@/lib/i18n/paths";
+import { DEFAULT_LOCALE, PATH_HEADER } from "@/lib/i18n/registry";
+import { isLocaleExcludedPath, replaceLocaleHref, stripLocalePrefix } from "@/lib/i18n/paths";
 import { classifySurfacePath, getSurfaceOrigins, isPublicApiAllowed, requestSurface, resolveSurfaceRequestUrl } from "@/lib/security/surfaces";
 import { documentSecurityHeaders } from "@/lib/security/content-security-policy";
 
@@ -41,7 +38,7 @@ export async function proxy(request: NextRequest) {
   if (surface === "public") {
     // Even deliberately supplied legacy credentials cannot authenticate a public
     // read handler. Do not trust request-supplied surface or forwarding headers.
-    const publicCookies = (request.headers.get("cookie") ?? "").split(";").map(value => value.trim()).filter(value => /^(?:bangbuy_locale|currency)=/.test(value));
+    const publicCookies = (request.headers.get("cookie") ?? "").split(";").map(value => value.trim()).filter(value => value.startsWith("currency="));
     if (publicCookies.length) requestHeaders.set("cookie", publicCookies.join("; ")); else requestHeaders.delete("cookie");
     requestHeaders.delete("authorization");
     if (incomingPath.startsWith("/api/") && !isPublicApiAllowed(incomingPath, request.method)) return secure(new NextResponse("Private commerce endpoint", { status: 404 }));
@@ -56,30 +53,22 @@ export async function proxy(request: NextRequest) {
     if (!providerCallback && origin && origin !== origins.commerce) return secure(new NextResponse("Cross-origin private API access is not allowed", { status: 403 }));
   }
   if (isLocaleExcludedPath(incomingPath)) return secure(NextResponse.next({ request: { headers: requestHeaders } }));
-  const { locale: explicit, pathname } = splitLocalePath(incomingPath);
+  const pathname = stripLocalePrefix(incomingPath);
   // A locale must never turn an API, upload, callback or static asset into a page.
   if (isLocaleExcludedPath(pathname)) return secure(NextResponse.next({ request: { headers: requestHeaders } }));
-  const published = (await getPublishedLanguages()).map((language) => language.code);
-  const saved = explicit ? null : request.cookies.get(LOCALE_COOKIE)?.value ?? (surface === "public" ? null : await getProfileLocale(request));
-  let locale = resolveNavigationLocale(explicit, saved, published);
-  if (locale !== DEFAULT_LOCALE && !Object.keys(await loadMessages(locale)).length) locale = DEFAULT_LOCALE;
-  const canonicalPath = replaceLocaleHref(pathname, locale);
-  if (!explicit || explicit !== locale || incomingPath !== canonicalPath) {
+  const canonicalPath = replaceLocaleHref(incomingPath, DEFAULT_LOCALE);
+  if (incomingPath !== canonicalPath) {
     const destination = new URL(externalUrl!);
     destination.pathname = canonicalPath;
-    const response = NextResponse.redirect(destination, explicit && explicit === locale ? 308 : 307);
-    // Preference redirects are private; no visitor's language can leak via CDN caching.
+    const response = NextResponse.redirect(destination, 308);
+    // Commerce URLs may carry private query parameters.
     response.headers.set("Cache-Control", "private, no-store");
-    response.headers.set("Vary", "Cookie");
-    if (saved && locale === DEFAULT_LOCALE && !published.includes(saved)) response.cookies.delete(LOCALE_COOKIE);
     return secure(response);
   }
 
   const renderPage = () => {
-    // Overwrite untrusted input; the URL is the sole locale authority for rendering.
-    requestHeaders.set(LOCALE_HEADER, locale);
+    // Overwrite any client-supplied page path with the routed path.
     requestHeaders.set(PATH_HEADER, pathname);
-    requestHeaders.set(URL_HEADER, incomingPath + request.nextUrl.search);
     const destination = new URL(request.url);
     destination.pathname = pathname;
     return secure(NextResponse.rewrite(destination, { request: { headers: requestHeaders } }));
@@ -103,7 +92,7 @@ export async function proxy(request: NextRequest) {
     );
     if (redirect) {
       const destination = new URL(externalUrl!);
-      destination.pathname = replaceLocaleHref(redirect.destinationPath, locale);
+      destination.pathname = replaceLocaleHref(redirect.destinationPath, DEFAULT_LOCALE);
       return secure(NextResponse.redirect(destination, 308));
     }
   } catch (error) {
@@ -116,7 +105,7 @@ export async function proxy(request: NextRequest) {
   if (pathname === normalizedPathname) return renderPage();
 
   const destination = new URL(externalUrl!);
-  destination.pathname = replaceLocaleHref(normalizedPathname, locale);
+  destination.pathname = replaceLocaleHref(normalizedPathname, DEFAULT_LOCALE);
   return secure(NextResponse.redirect(destination, 308));
 }
 

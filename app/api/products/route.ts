@@ -8,6 +8,7 @@ import {
   invalidateProductSnapshots,
   productInvalidationSnapshot,
 } from "@/lib/cache/catalog-invalidation";
+import { DEFAULT_LOCALE } from "@/lib/i18n/registry";
 import { logAdminActivity } from "@/lib/services/admin-activity.service";
 import {
   createProduct,
@@ -20,7 +21,7 @@ import {
   createProductSchema,
   productQuerySchema,
 } from "@/lib/validations/product.validation";
-import { apiLocale, localizeProductSnapshots } from "@/lib/translations/public";
+import { localizeProductSnapshots } from "@/lib/translations/public";
 
 /**
  * GET /api/products
@@ -49,10 +50,13 @@ export async function GET(request: NextRequest) {
     const { items, meta } = await listProducts(query, {
       publicOnly: !includeBuyingPrice,
     });
-    const serialized=items.map((item: ProductWithCategory) =>
-        serializeProduct(item, { includeBuyingPrice }),
-      );
-    return ok(params.locale ? await localizeProductSnapshots(serialized,await apiLocale(request)) : serialized,meta);
+    const serialized = items.map((item: ProductWithCategory) =>
+      serializeProduct(item, { includeBuyingPrice }),
+    );
+    const result = params.locale
+      ? await localizeProductSnapshots(serialized, DEFAULT_LOCALE)
+      : serialized;
+    return ok(result, meta);
   } catch (error) {
     console.error("[products.GET] failed", error);
     return jsonError(500, "Failed to fetch products.");
