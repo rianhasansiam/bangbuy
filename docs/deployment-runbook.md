@@ -20,7 +20,7 @@ The prepared application launcher reads an owned mode-0600 environment file outs
 
 ## Verification and recovery
 
-Check the served build ID, both legacy hosts, English page rendering and legacy locale redirects, catalog variants, cart and Buy now, guest and registered checkout, receipt authorization, stock/prices and authoritative payment status. Verify restricted CSP and no-store/no-referrer on private documents. Browser assets and network traces must contain no application-owned Meta bootstrap or delivery.
+Check the served build ID, both legacy hosts, English rendering on unprefixed page URLs, legacy locale redirects, catalog variants, cart and Buy now, guest and registered checkout, receipt authorization, stock/prices and authoritative payment status. Verify restricted CSP and no-store/no-referrer on private documents. Browser assets and network traces must contain no application-owned Meta bootstrap or delivery.
 
 For an independently configured two-origin staging deployment, run the GET-only checker:
 
@@ -28,6 +28,6 @@ For an independently configured two-origin staging deployment, run the GET-only 
 node scripts/deploy/healthcheck.mjs --public-origin "$STOREFRONT_ORIGIN" --commerce-origin "$COMMERCE_ORIGIN"
 ```
 
-It checks six document/security/origin conditions without login or checkout mutations. It does not establish database health or payment verification and intentionally requires two origins; use ordinary application checks for the existing single-origin deployment.
+It checks documents, legacy locale redirects, and origin and security behavior without login or checkout mutations. It requires two origins. Use ordinary application checks for the existing single-origin deployment, and verify database and payment health separately.
 
 Abort for failed migration, wrong artifact/configuration, lost cart/session/guest access, private API exposure or payment/stock failures. Preserve a bounded failure report and follow the [rollback procedure](deployment-rollback.md). Record actual check results for the released artifact; earlier local or historical deployment results do not establish this release's health.

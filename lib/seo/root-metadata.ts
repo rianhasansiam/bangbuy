@@ -1,9 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { replaceLocaleHref } from "@/lib/i18n/paths";
-import { DEFAULT_LOCALE } from "@/lib/i18n/registry";
 import { absoluteUrl, siteConfig } from "./site";
 
-const homeUrl = absoluteUrl(replaceLocaleHref("/", DEFAULT_LOCALE));
+const homeUrl = absoluteUrl();
 
 export const rootMetadata: Metadata = {
   metadataBase: new URL(siteConfig.url),

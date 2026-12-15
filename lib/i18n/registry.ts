@@ -89,6 +89,10 @@ export function normalizeLocale(value: unknown): string | null {
   }
 }
 
+export function isRegisteredLocale(code: string): boolean {
+  return Object.hasOwn(names, code) || Object.hasOwn(names, code.split("-", 1)[0]);
+}
+
 export function getLocaleDefinition(value: string): LocaleDefinition {
   const code = normalizeLocale(value) ?? DEFAULT_LOCALE;
   const language = new Intl.Locale(code);

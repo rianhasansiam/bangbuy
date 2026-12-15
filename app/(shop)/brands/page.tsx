@@ -34,7 +34,7 @@ export default async function BrandDirectoryPage() {
     breadcrumbJsonLd([
       { name: i18n("Home"), path: "/" },
       { name: i18n("Brands"), path: "/brands" },
-    ], locale),
+    ]),
     collectionPageJsonLd({
       name: i18n("Product brands"),
       description: translate("brandDirectoryDescription", { brand: siteConfig.name }),

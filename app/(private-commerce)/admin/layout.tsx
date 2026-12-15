@@ -8,8 +8,6 @@ import { auth } from "@/lib/auth/auth";
 import { toAppSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
 import { noIndexMetadata } from "@/lib/seo/metadata";
-import { getRequestLocale } from "@/lib/i18n/server";
-import { localizeHref } from "@/lib/i18n/paths";
 import LocaleSection from "@/components/i18n/LocaleSection";
 
 export const metadata: Metadata = noIndexMetadata("Administration");
@@ -21,10 +19,9 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }>) {
   const session = toAppSession((await auth()) as Session | null);
-  const locale = await getRequestLocale();
 
   if (!session) {
-    redirect(localizeHref(`/login?callbackUrl=${encodeURIComponent(localizeHref("/admin", locale))}`, locale));
+    redirect(`/login?callbackUrl=${encodeURIComponent("/admin")}`);
   }
 
   const currentUser = await prisma.user.findUnique({
@@ -33,7 +30,7 @@ export default async function AdminLayout({
   });
 
   if (currentUser?.role !== "ADMIN") {
-    redirect(localizeHref("/", locale));
+    redirect("/");
   }
 
   return <LocaleSection pathname="/admin"><AdminShell>{children}</AdminShell></LocaleSection>;

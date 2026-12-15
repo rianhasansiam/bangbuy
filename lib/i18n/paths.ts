@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, normalizeLocale } from "./registry";
+import { isRegisteredLocale, normalizeLocale } from "./registry";
 
 const EXCLUDED = /^\/(?:api|_next|uploads?|files|images|logo|fonts|\.well-known)(?:\/|$)|\.[^/]+$/i;
 
@@ -6,34 +6,26 @@ export function isLocaleExcludedPath(pathname: string): boolean {
   return EXCLUDED.test(pathname);
 }
 
-export function splitLocalePath(pathname: string): { locale: string | null; pathname: string } {
-  const segment = pathname.split("/")[1] ?? "";
-  const locale = normalizeLocale(segment);
-  if (!locale || isLocaleExcludedPath(pathname)) return { locale: null, pathname };
-  return { locale, pathname: pathname.slice(segment.length + 1) || "/" };
-}
-
+/** Match historical page prefixes without creating aliases for APIs or assets. */
 export function stripLocalePrefix(pathname: string): string {
-  return splitLocalePath(pathname).pathname;
+  const segment = pathname.split("/", 2)[1];
+  const locale = normalizeLocale(segment);
+  if (!pathname.startsWith("/") || !locale || !isRegisteredLocale(locale) || isLocaleExcludedPath(pathname)) {
+    return pathname;
+  }
+
+  const barePath = pathname.slice(segment.length + 1) || "/";
+  // Keep ambiguous paths intact so removing a prefix cannot change the URL's meaning.
+  if (barePath.startsWith("//") || /[\t\r\n\\]|\/(?:\.|%2e){1,2}(?:\/|$)/i.test(barePath) || isLocaleExcludedPath(barePath)) {
+    return pathname;
+  }
+  return barePath;
 }
 
-/** Equivalent route, retaining the exact query string and hash. */
-export function replaceLocaleHref(href: string, locale: string): string {
+/** Redirect old first-party page links without altering the query or fragment. */
+export function unprefixPageHref(href: string): string {
   if (!href.startsWith("/") || href.startsWith("//")) return href;
   const separator = href.search(/[?#]/);
-  const pathname = separator < 0 ? href : href.slice(0, separator);
-  const suffix = separator < 0 ? "" : href.slice(separator);
-  if (isLocaleExcludedPath(pathname)) return href;
-  const original = stripLocalePrefix(pathname);
-  if (isLocaleExcludedPath(original)) return original + suffix;
-  const canonical = normalizeLocale(locale) ?? DEFAULT_LOCALE;
-  return `/${canonical}${original === "/" ? "" : original}${suffix}`;
-}
-
-/** Preserve an explicit language URL; localize only unprefixed internal links. */
-export function localizeHref(href: string, locale: string): string {
-  if (!href.startsWith("/") || href.startsWith("//")) return href;
-  const pathname = href.split(/[?#]/, 1)[0];
-  if (splitLocalePath(pathname).locale) return href;
-  return replaceLocaleHref(href, locale);
+  if (separator < 0) return stripLocalePrefix(href);
+  return stripLocalePrefix(href.slice(0, separator)) + href.slice(separator);
 }

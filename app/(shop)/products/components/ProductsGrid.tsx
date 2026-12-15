@@ -1,5 +1,4 @@
 "use client";
-import { useLocale } from "next-intl";
 import { useSurface } from "@/components/layout/SurfaceContext";
 import { navigateShoppingHandoff } from "@/lib/security/shopping-handoff";
 import { trackCartAddition } from "@/lib/meta-pixel";
@@ -147,7 +146,6 @@ function ListItem({ product }: { product: Product }) {
   const router = useRouter();
   const { data: session, status } = useSession();
   const surface = useSurface();
-  const handoffLocale = useLocale();
   const [isCartBusy, setIsCartBusy] = useState(false);
 
   const finalPrice = product.discountPrice ?? product.price;
@@ -165,7 +163,7 @@ function ListItem({ product }: { product: Product }) {
       return;
     }
 
-    if (surface === "public") { navigateShoppingHandoff({ action: "cart", productId: product.id, quantity: 1 }, handoffLocale); return; }
+    if (surface === "public") { navigateShoppingHandoff({ action: "cart", productId: product.id, quantity: 1 }); return; }
 
     const canUseServer = canUseServerCart(session?.user?.role, status);
 

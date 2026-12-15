@@ -4,8 +4,7 @@ import { useInterfaceTranslations } from "@/components/i18n/translate";
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
-import { useLocale } from "next-intl";
-import { localizeHref } from "@/lib/i18n/paths";
+import { unprefixPageHref } from "@/lib/i18n/paths";
 
 import GoogleIcon from "./GoogleIcon";
 import { LoadingSpinner } from "@/components/ui/loading";
@@ -38,14 +37,13 @@ export function GoogleSignInButton({
 }: GoogleSignInButtonProps = {}) {
   const i18n = useInterfaceTranslations("InterfaceComponentsGoogleSignInButton");
   const [isRedirecting, setIsRedirecting] = useState(false);
-  const locale = useLocale();
 
   const handleClick = () => {
     if (isRedirecting) return;
     setIsRedirecting(true);
     // Full-page redirect to Google's consent screen. NextAuth will return
     // to `callbackUrl` after the round-trip succeeds.
-    void signIn("google", { callbackUrl: localizeHref(callbackUrl, locale) });
+    void signIn("google", { callbackUrl: unprefixPageHref(callbackUrl) });
   };
 
   return (

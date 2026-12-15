@@ -1,5 +1,4 @@
 import { stripLocalePrefix } from "@/lib/i18n/paths";
-import { getRegisteredLocales } from "@/lib/i18n/registry";
 
 export type Surface = "public" | "private";
 export type SurfaceOrigins = { storefront: string | null; commerce: string | null; separated: boolean };
@@ -34,10 +33,6 @@ export function getBrowserSurfaceOrigins(): SurfaceOrigins {
 
 /** Only known catalog and policy documents are public. Unknowns stay private. */
 export function classifySurfacePath(pathname: string): Surface {
-  const first = pathname.split("/")[1];
-  // A syntactically valid but unknown three-letter segment is not an approved
-  // locale homepage. The locale registry remains the supported path vocabulary.
-  if (stripLocalePrefix(pathname) !== pathname && !getRegisteredLocales().some(locale => locale.code === first)) return "private";
   const path = stripLocalePrefix(pathname);
   return /^\/(?:$|products(?:\/[^/]+)?\/?$|categories(?:\/[^/]+)*\/?$|brands(?:\/[^/]+)?\/?$|about\/?$|privacy-policy\/?$|return-policy\/?$|terms-and-conditions\/?$)/.test(path) ? "public" : "private";
 }

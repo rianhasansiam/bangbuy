@@ -26,7 +26,8 @@ A Bangladesh-focused, mobile-first e-commerce storefront and administration plat
 
 ## Installation Guide
 
-The website uses English and keeps `/en` URLs. For translation tooling
+The website uses English and serves pages at unprefixed URLs such as `/products`.
+Old links such as `/en/products` redirect to `/products`. For translation tooling
 development, use a dedicated local database. LibreTranslate runs in a dedicated
 Python 3.11 virtual environment, uses persistent local model storage, and defaults
 to `http://127.0.0.1:5001`. [Local translation setup](docs/translation-local-setup.md), [Translation architecture](docs/translation-architecture.md), [Translation VPS runbook](docs/translation-vps-setup.md).

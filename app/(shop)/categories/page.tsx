@@ -55,7 +55,7 @@ export default async function CategoryDirectoryPage() {
   const breadcrumb = breadcrumbJsonLd([
     { name: i18n("Home"), path: "/" },
     { name: i18n("Categories"), path: "/categories" },
-  ], locale);
+  ]);
   const collection = collectionPageJsonLd({
     name: i18n("Product categories"),
     description: i18n("Complete category directory"),

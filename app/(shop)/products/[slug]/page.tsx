@@ -58,7 +58,6 @@ import CurrencyAmount from "@/components/currency/CurrencyAmount";
 import { localizeProductDetail, localizeProductSnapshots } from "@/lib/translations/public";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { buildLocalizedMetadata } from "@/lib/seo/localized-metadata";
-import { localizeHref } from "@/lib/i18n/paths";
 import { getTranslations } from "next-intl/server";
 
 export const revalidate = 900;
@@ -331,7 +330,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = clampDescription(
     product.metaDescription || productShortDescription(product, price, locale, translate),
   );
-  const canonical = absoluteUrl(localizeHref(`/products/${product.slug}`, locale));
+  const canonical = absoluteUrl(`/products/${product.slug}`);
   const imageUrl = absoluteUrl(
     product.ogImage?.trim() || product.images[0]?.url || FALLBACK_PRODUCT_IMAGE,
   );
@@ -566,7 +565,6 @@ export default async function ProductDetailsPage({ params }: Props) {
         description: shortDescription,
         images: seoImageUrls,
         path: `/products/${product.slug}`,
-        locale,
         price: currentPrice,
         inStock,
         category: categoryLabel,
@@ -587,7 +585,6 @@ export default async function ProductDetailsPage({ params }: Props) {
           description: shortDescription,
           images: seoImageUrls,
           path: `/products/${product.slug}`,
-          locale,
           price: currentPrice,
           category: categoryLabel,
           brand: brandName,
@@ -622,7 +619,7 @@ export default async function ProductDetailsPage({ params }: Props) {
           path: `/categories/${item.path}`,
         })),
         { name: product.name, path: `/products/${product.slug}` },
-      ], locale)
+      ])
     : null;
 
   return (

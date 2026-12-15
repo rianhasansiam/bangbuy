@@ -1,5 +1,4 @@
 "use client";
-import { useLocale } from "next-intl";
 import { useSurface } from "@/components/layout/SurfaceContext";
 import { navigateShoppingHandoff } from "@/lib/security/shopping-handoff";
 import { trackCartAddition } from "@/lib/meta-pixel";
@@ -98,7 +97,6 @@ export default function ProductCard({
 }: ProductCardProps) {
   const i18n = useInterfaceTranslations("InterfaceProductProductCard");
   const surface = useSurface();
-  const handoffLocale = useLocale();
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
   const { data: session, status } = useSession();
@@ -129,7 +127,7 @@ export default function ProductCard({
 
   const handleToggleWishlist = async () => {
     if (isBusy) return;
-    if (surface === "public") { navigateShoppingHandoff({ action: "wishlist", productId: id, quantity: 1 }, handoffLocale); return; }
+    if (surface === "public") { navigateShoppingHandoff({ action: "wishlist", productId: id, quantity: 1 }); return; }
 
     const canUseServer = canUseServerWishlist(session?.user?.role, status);
     const localBefore = readLocalWishlist();
@@ -216,7 +214,7 @@ export default function ProductCard({
       return;
     }
 
-    if (surface === "public") { navigateShoppingHandoff({ action: "cart", productId: id, quantity: 1 }, handoffLocale); return; }
+    if (surface === "public") { navigateShoppingHandoff({ action: "cart", productId: id, quantity: 1 }); return; }
 
     const canUseServer = canUseServerCart(session?.user?.role, status);
 

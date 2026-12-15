@@ -17,7 +17,7 @@ Inspect the generated browser assets and rendered public/private documents for a
 
 Use an explicitly isolated database and synthetic customer profiles for manual commerce checks. Never use the application database or production tunnel. Do not run concurrent builds in the same checkout.
 
-Check catalog variants and quantity, cart handoff with no GET mutation, guest Buy now, selected/full cart checkout, guest receipt in another tab, denial from unrelated browser contexts, guest-cart login merge and product redirects. Verify that unprefixed and legacy locale page URLs lead to English canonical URLs and retain query parameters. Forged payment return flags must not mark an order paid. Preserve cart/session/receipt data rather than clearing it to make checks pass.
+Check catalog variants and quantity, cart handoff with no GET mutation, guest Buy now, selected/full cart checkout, guest receipt in another tab, denial from unrelated browser contexts, guest-cart login merge and product redirects. Verify that unprefixed pages render directly and that legacy locale page URLs redirect to the matching unprefixed page with the query intact. Expect a permanent redirect on the same origin and a temporary redirect when a checkout link crosses from storefront to commerce. Verify that a path such as `/en/api/user/me` cannot reach the account API. Forged payment return flags must not mark an order paid. Preserve cart/session/receipt data rather than clearing it to make checks pass.
 
 For an already configured two-origin staging pair:
 
@@ -25,7 +25,7 @@ For an already configured two-origin staging pair:
 node scripts/deploy/healthcheck.mjs --public-origin "$STOREFRONT_ORIGIN" --commerce-origin "$COMMERCE_ORIGIN"
 ```
 
-The checker verifies both home documents with restricted headers, public private-page redirect, public account API denial, cross-origin private API denial without CORS, and no-store/restricted headers on the private cart. It uses GET requests and does not execute browser scripts. The current single-origin deployment should use its own ordinary page/journey checks rather than introducing an origin cutover for this release.
+The checker verifies both home documents with restricted headers, the legacy page redirect with query preservation, the public private-page redirect, public account API denial, cross-origin private API denial without CORS, and no-store/restricted headers on the private cart. It uses GET requests and does not execute browser scripts. The current single-origin deployment should use its own ordinary page/journey checks rather than introducing an origin cutover for this release.
 
 ## Migration and provider acceptance
 

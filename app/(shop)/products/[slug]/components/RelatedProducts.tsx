@@ -1,5 +1,4 @@
 "use client";
-import { useLocale } from "next-intl";
 import { useSurface } from "@/components/layout/SurfaceContext";
 import { navigateShoppingHandoff } from "@/lib/security/shopping-handoff";
 import { trackCartAddition } from "@/lib/meta-pixel";
@@ -66,7 +65,6 @@ const RelatedProducts: React.FC<RelatedProductsProps> = ({
   const router = useRouter()
   const { data: session, status } = useSession()
   const surface = useSurface();
-  const handoffLocale = useLocale();
   const searchParams = useSearchParams();
   const [visibleCount, setVisibleCount] = useState(searchParams?.get("related") === "all" ? products.length : ITEMS_PER_PAGE)
   const [isLoading, setIsLoading] = useState(false)
@@ -96,7 +94,7 @@ const RelatedProducts: React.FC<RelatedProductsProps> = ({
       return
     }
 
-    if (surface === "public") { navigateShoppingHandoff({ action: "cart", productId: product.id, quantity: 1 }, handoffLocale); return }
+    if (surface === "public") { navigateShoppingHandoff({ action: "cart", productId: product.id, quantity: 1 }); return }
 
     const canUseServer = canUseServerCart(session?.user?.role, status)
     dispatch(setCartErrorAction(null))
@@ -142,7 +140,7 @@ const RelatedProducts: React.FC<RelatedProductsProps> = ({
     dispatch(setCartData({ items: nextLocal, summary: computeCartSummary(nextLocal) }))
     setCartBusyId(null)
     toast.success(i18n("Added to cart"))
-  }, [cartBusyId, dispatch, handoffLocale, i18n, router, session?.user?.role, status, surface])
+  }, [cartBusyId, dispatch, i18n, router, session?.user?.role, status, surface])
 
   if (!products || products.length === 0) {
     return null

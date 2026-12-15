@@ -9,8 +9,6 @@ import { Home, LogOut, ShieldCheck, X } from "lucide-react";
 import { ADMIN_NAV_GROUPS } from "./data";
 import { cn } from "@/lib/utils";
 import { siteConfig } from "@/lib/seo/site";
-import { useLocale } from "next-intl";
-import { localizeHref } from "@/lib/i18n/paths";
 
 type Props = {
   open: boolean;
@@ -18,7 +16,6 @@ type Props = {
 };
 
 export default function AdminSidebar({ open, onClose }: Props) {
-  const locale = useLocale();
   const i18n = useInterfaceTranslations("AdminAdminComponentsAdminSidebar");
   const pathname = usePathname();
 
@@ -127,7 +124,7 @@ export default function AdminSidebar({ open, onClose }: Props) {
             {i18n("Exit to Site")}</Link>
           <button
             type="button"
-            onClick={() => void signOut({ callbackUrl: localizeHref("/", locale) })}
+            onClick={() => void signOut({ callbackUrl: "/" })}
             className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-600 transition-all duration-200 hover:translate-x-0.5 hover:bg-red-50"
           >
             <LogOut className="h-4 w-4" />

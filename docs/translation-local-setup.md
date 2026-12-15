@@ -160,7 +160,7 @@ npm run i18n:translations -- run --limit 5 --reviewer local-reviewer
 npm run i18n:translations -- worker --limit 5 --interval 5000 --reviewer local-reviewer
 ```
 
-The first command previews; the next queues; the worker runs separately from page rendering. Ctrl-C stops polling gracefully; `--cycles 1` performs one bounded cycle. Review and publish machine drafts in the existing `/en/admin/translations` panel. Approved/manual overrides are protected, canonical data is unchanged, and source hashes prevent stale content from being served. Private customer/authentication/employee information and financial fields never enter the translation allowlist.
+The first command previews; the next queues; the worker runs separately from page rendering. Ctrl-C stops polling gracefully; `--cycles 1` performs one bounded cycle. Review and publish machine drafts in the existing `/admin/translations` panel. Approved/manual overrides are protected, canonical data is unchanged, and source hashes prevent stale content from being served. Private customer/authentication/employee information and financial fields never enter the translation allowlist.
 
 ## Safe dependency updates
 

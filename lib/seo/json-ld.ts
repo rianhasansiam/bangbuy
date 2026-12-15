@@ -1,9 +1,4 @@
 import { absoluteUrl, siteConfig, socialProfiles } from "./site";
-import { localizeHref } from "@/lib/i18n/paths";
-
-function contentUrl(path: string, locale?: string) {
-  return absoluteUrl(locale ? localizeHref(path, locale) : path);
-}
 
 /**
  * Strongly-typed-ish JSON-LD builders for BangBuy.
@@ -88,14 +83,14 @@ export function websiteJsonLd(locale?: string, description: string = siteConfig.
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: siteConfig.name,
-    url: contentUrl("/", locale),
+    url: absoluteUrl(),
     description,
     inLanguage: locale,
     potentialAction: {
       "@type": "SearchAction",
       target: {
         "@type": "EntryPoint",
-        urlTemplate: `${contentUrl("/products", locale)}?search={search_term_string}`,
+        urlTemplate: `${absoluteUrl("/products")}?search={search_term_string}`,
       },
       "query-input": "required name=search_term_string",
     },
@@ -105,7 +100,7 @@ export function websiteJsonLd(locale?: string, description: string = siteConfig.
 export type BreadcrumbItem = { name: string; path: string };
 
 /** BreadcrumbList schema from an ordered list of {name, path} items. */
-export function breadcrumbJsonLd(items: BreadcrumbItem[], locale?: string): JsonLd {
+export function breadcrumbJsonLd(items: BreadcrumbItem[]): JsonLd {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -113,7 +108,7 @@ export function breadcrumbJsonLd(items: BreadcrumbItem[], locale?: string): Json
       "@type": "ListItem",
       position: index + 1,
       name: item.name,
-      item: contentUrl(item.path, locale),
+      item: absoluteUrl(item.path),
     })),
   };
 }
@@ -125,7 +120,6 @@ export type ProductJsonLdInput = {
   images?: string[];
   /** Product detail path, e.g. `/products/<id>`. */
   path: string;
-  locale?: string;
   /** Effective selling price (already resolved to sale price when valid). */
   price: number;
   currency?: string;
@@ -158,7 +152,7 @@ export type ProductJsonLdInput = {
  * Only emits optional catalog and rating fields when real values are passed.
  */
 export function productJsonLd(input: ProductJsonLdInput): JsonLd {
-  const url = contentUrl(input.path, input.locale);
+  const url = absoluteUrl(input.path);
   const mpn = input.mpn?.trim();
   const gtin = input.gtin?.trim();
   const manufacturer = input.manufacturer?.trim();
@@ -228,7 +222,7 @@ export type ProductGroupJsonLdInput = Omit<
 
 /** Emit variant markup only for a genuine multi-variant product group. */
 export function productGroupJsonLd(input: ProductGroupJsonLdInput): JsonLd {
-  const url = contentUrl(input.path, input.locale);
+  const url = absoluteUrl(input.path);
   const images = (input.images ?? [])
     .filter((src) => typeof src === "string" && src.length > 0)
     .map((src) => absoluteUrl(src));
@@ -309,7 +303,7 @@ export function collectionPageJsonLd(input: {
     description: input.description
       ? plainJsonLdText(input.description)
       : undefined,
-    url: contentUrl(input.path, input.locale),
+    url: absoluteUrl(input.path),
     inLanguage: input.locale,
   });
 }

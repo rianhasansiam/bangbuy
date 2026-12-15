@@ -20,14 +20,20 @@ export async function runDeploymentHealthChecks({ publicOrigin, commerceOrigin, 
   const record = (name, passed, observed) => checks.push({ name, passed: Boolean(passed), observed });
   for (const [label, base] of [["public", storefront], ["commerce", commerce]]) {
     try {
-      const response = await request(`${base}/en`, { headers: { accept: "text/html" } });
+      const response = await request(`${base}/`, { headers: { accept: "text/html" } });
       const body = await response.text();
       record(`${label} document is available with restricted security headers`, response.status === 200 && privateHeaders(response) && !/facebook\.com\/tr|connect\.facebook\.net|fbevents\.js|__bangbuyMetaPixel/i.test(body), { status: response.status, securityHeaders: privateHeaders(response) });
     } catch { record(`${label} document is available with restricted security headers`, false, { code: "PAGE_READ_FAILED" }); }
   }
   try {
-    const response = await request(`${storefront}/en/cart`, {});
-    record("public private-page entry redirects before rendering", response.status === 307 && response.headers.get("location") === `${commerce}/en/cart`, { status: response.status, destinationMatches: response.headers.get("location") === `${commerce}/en/cart` });
+    const response = await request(`${storefront}/en/products?sort=latest`, {});
+    const destinationMatches = response.headers.get("location") === `${storefront}/products?sort=latest`;
+    record("legacy page redirects to its unprefixed URL with the query intact", response.status === 308 && destinationMatches, { status: response.status, destinationMatches });
+  } catch { record("legacy page redirects to its unprefixed URL with the query intact", false, { code: "PAGE_READ_FAILED" }); }
+  try {
+    const response = await request(`${storefront}/cart`, {});
+    const destinationMatches = response.headers.get("location") === `${commerce}/cart`;
+    record("public private-page entry redirects before rendering", response.status === 307 && destinationMatches, { status: response.status, destinationMatches });
   } catch { record("public private-page entry redirects before rendering", false, { code: "PAGE_READ_FAILED" }); }
   try {
     const response = await request(`${storefront}/api/user/me`, {});
@@ -38,7 +44,7 @@ export async function runDeploymentHealthChecks({ publicOrigin, commerceOrigin, 
     record("public-origin private API request is rejected without CORS", response.status === 403 && !response.headers.has("access-control-allow-origin") && !response.headers.has("access-control-allow-credentials"), { status: response.status });
   } catch { record("public-origin private API request is rejected without CORS", false, { code: "API_READ_FAILED" }); }
   try {
-    const response = await request(`${commerce}/en/cart`, {});
+    const response = await request(`${commerce}/cart`, {});
     const body = await response.text();
     record("private document has no-store and restricted security headers", response.status === 200 && noCache(response) && privateHeaders(response) && !/facebook\.com\/tr|connect\.facebook\.net|fbevents\.js|__bangbuyMetaPixel/i.test(body), { status: response.status, privateHeaders: privateHeaders(response) });
   } catch { record("private document has no-store and restricted security headers", false, { code: "PAGE_READ_FAILED" }); }

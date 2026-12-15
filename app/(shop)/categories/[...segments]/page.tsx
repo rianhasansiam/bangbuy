@@ -148,7 +148,7 @@ export default async function CategoryPage({ params }: Props) {
             path: categoryPath,
             locale,
           }),
-          breadcrumbJsonLd(crumbs, locale),
+          breadcrumbJsonLd(crumbs),
         ]}
       />
 

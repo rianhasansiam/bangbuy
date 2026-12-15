@@ -107,7 +107,7 @@ export default async function BrandPage({ params }: Props) {
       { name: i18n("Home"), path: "/" },
       { name: i18n("Brands"), path: "/brands" },
       { name: brand.name, path },
-    ], locale),
+    ]),
   ];
 
   return (

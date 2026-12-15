@@ -14,9 +14,9 @@ The native implementation plan retains the existing server adapter, i18n and dat
 
 `lib/i18n/registry.ts` centralizes BCP 47 codes, English/native names, direction, provider mappings and bundled catalog publication. Locale database rows record catalog completeness, review/publication status and actual outgoing provider pairs. The website uses English, independent of stored browser or account language preferences. Catalog review and publication continue to record translation workflow state.
 
-The canonical page prefix is `/en`. Both `/products` and `/bn/products` redirect to `/en/products` with their query parameters intact. Payment callbacks, uploads, assets, and API endpoints use their original unprefixed paths. `skipProxyUrlNormalize` and raw-request-origin rewrites prevent Next.js loopback hostname normalization from turning internal locale rewrites into external self-requests.
+Canonical pages use unprefixed URLs. The proxy redirects legacy locale-prefixed page links, including `/en/products` and `/bn/products`, to `/products` with their query parameters intact. Payment callbacks, uploads, assets, and API endpoints use their original paths. Locale-prefixed variants of infrastructure endpoints do not resolve to the underlying routes.
 
-Normal pages load English interface messages and catalog content. Site rendering makes no LibreTranslate requests. The sitemap uses English canonical URLs. Translation management retains bounded server caches and uses source/context hashes to invalidate obsolete stored translations.
+Normal pages load English interface messages and catalog content. Site rendering makes no LibreTranslate requests. The sitemap uses unprefixed canonical URLs. Translation management retains bounded server caches and uses source/context hashes to invalidate obsolete stored translations.
 
 Static generation runs through explicit CLI commands. ICU literal spans are translated while placeholders, branch structure, rich tags, brand/model/SKU terms, URLs, numbers and protected terminology stay local. Output is structurally validated and remains an unpublished draft until human review/import/publication. The protected-span strategy was verified after a real Argos model changed opaque placeholder markers. It may reduce sentence context around protected terms; linguistic review remains necessary.
 
@@ -127,7 +127,7 @@ Server caches hold publication/language metadata and active catalogs with a 30-s
 
 Run `npm run lint`, `npm run typecheck`, `npm run i18n:validate` and `npm run build` for the current artifact. Use `scripts/translation/verify-local.sh` and the translation CLI probe to confirm the actual native service, outgoing pairs and sample output. Record the interpreter/package versions and configuration revision without credentials or private source text.
 
-With synthetic data in an isolated database, manually verify job/review/staleness behavior, protected manual wording, administrator authorization and stored-content reads while the native service is unavailable. Check `lang="en"` and `dir="ltr"`, English rendering with old preferences, legacy locale redirects, cart/auth retention, English canonicals and the sitemap.
+With synthetic data in an isolated database, manually verify job/review/staleness behavior, protected manual wording, administrator authorization and stored-content reads while the native service is unavailable. Check `lang="en"` and `dir="ltr"`, English rendering with old preferences, redirects from legacy locale URLs, cart/auth retention, and unprefixed canonical and sitemap URLs.
 
 Human review is required for linguistic and legal accuracy. New stored catalogs remain unpublished until reviewed. Legal pages and generated PDFs use English. External EmailJS templates are managed outside this repository. Search uses canonical catalog text. The translation workflow excludes prices, tax, order totals, payment rules and private customer data.
 

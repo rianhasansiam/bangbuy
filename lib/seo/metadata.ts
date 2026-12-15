@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { DEFAULT_LOCALE } from "@/lib/i18n/registry";
-import { replaceLocaleHref } from "@/lib/i18n/paths";
 
 import { absoluteUrl, siteConfig } from "./site";
 
@@ -73,7 +72,7 @@ export function buildMetadata({
 }: PageMetadataInput): Metadata {
   const safeTitle = plainMetadataText(title) || siteConfig.name;
   const desc = clampDescription(description);
-  const canonical = absoluteUrl(replaceLocaleHref(path, DEFAULT_LOCALE));
+  const canonical = absoluteUrl(path);
   const images = resolveOgImages(image, safeTitle);
 
   return {

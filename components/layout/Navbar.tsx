@@ -19,7 +19,6 @@ import Link, { usePathname } from "@/lib/i18n/navigation";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { localizeHref } from "@/lib/i18n/paths";
 import { getLocaleDefinition } from "@/lib/i18n/registry";
 import { signOut } from "next-auth/react";
 import { useSession } from "@/lib/auth/use-app-session";
@@ -164,7 +163,7 @@ export default function Navbar({
     if (!ok) return;
     setProfileMenuOpen(false);
     setMobileMenuOpen(false);
-    void signOut({ callbackUrl: localizeHref("/", locale) });
+    void signOut({ callbackUrl: "/" });
   };
 
   return (

@@ -5,7 +5,6 @@ import { catalogCacheTags } from "@/lib/cache/catalog-tags";
 import { prisma } from "@/lib/db/prisma";
 import { absoluteUrl } from "@/lib/seo/site";
 import { DEFAULT_LOCALE } from "@/lib/i18n/registry";
-import { replaceLocaleHref } from "@/lib/i18n/paths";
 import { getPublishedEntityLocales } from "@/lib/translations/service";
 
 /**
@@ -97,7 +96,7 @@ function entryFor(
   path: string,
   input: Omit<MetadataRoute.Sitemap[number], "url">,
 ): MetadataRoute.Sitemap[number] {
-  return { ...input, url: absoluteUrl(replaceLocaleHref(path, DEFAULT_LOCALE)) };
+  return { ...input, url: absoluteUrl(path) };
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

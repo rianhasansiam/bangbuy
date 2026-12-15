@@ -2,8 +2,8 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
 import { getCatalogRedirectByPath } from "@/lib/services/catalog-redirect.service";
-import { DEFAULT_LOCALE, PATH_HEADER } from "@/lib/i18n/registry";
-import { isLocaleExcludedPath, replaceLocaleHref, stripLocalePrefix } from "@/lib/i18n/paths";
+import { PATH_HEADER } from "@/lib/i18n/registry";
+import { isLocaleExcludedPath, stripLocalePrefix } from "@/lib/i18n/paths";
 import { classifySurfacePath, getSurfaceOrigins, isPublicApiAllowed, requestSurface, resolveSurfaceRequestUrl } from "@/lib/security/surfaces";
 import { documentSecurityHeaders } from "@/lib/security/content-security-policy";
 
@@ -25,6 +25,7 @@ function isCatalogPath(pathname: string): boolean {
  */
 export async function proxy(request: NextRequest) {
   const incomingPath = request.nextUrl.pathname;
+  const pathname = stripLocalePrefix(incomingPath);
   const origins = getSurfaceOrigins();
   const externalUrl = resolveSurfaceRequestUrl(request);
   const surface = externalUrl ? requestSurface(externalUrl) : "unknown";
@@ -35,6 +36,7 @@ export async function proxy(request: NextRequest) {
   if (surface === "unknown") return secure(new NextResponse("Unrecognized host", { status: 421 }));
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-bangbuy-surface", surface);
+  requestHeaders.set(PATH_HEADER, pathname);
   if (surface === "public") {
     // Even deliberately supplied legacy credentials cannot authenticate a public
     // read handler. Do not trust request-supplied surface or forwarding headers.
@@ -44,6 +46,7 @@ export async function proxy(request: NextRequest) {
     if (incomingPath.startsWith("/api/") && !isPublicApiAllowed(incomingPath, request.method)) return secure(new NextResponse("Private commerce endpoint", { status: 404 }));
     if (!isLocaleExcludedPath(incomingPath) && classifySurfacePath(incomingPath) === "private") {
       const destination = new URL(externalUrl!); const commerce = new URL(origins.commerce!); destination.protocol = commerce.protocol; destination.hostname = commerce.hostname; destination.port = commerce.port;
+      destination.pathname = pathname;
       return secure(NextResponse.redirect(destination, 307));
     }
   }
@@ -53,60 +56,37 @@ export async function proxy(request: NextRequest) {
     if (!providerCallback && origin && origin !== origins.commerce) return secure(new NextResponse("Cross-origin private API access is not allowed", { status: 403 }));
   }
   if (isLocaleExcludedPath(incomingPath)) return secure(NextResponse.next({ request: { headers: requestHeaders } }));
-  const pathname = stripLocalePrefix(incomingPath);
-  // A locale must never turn an API, upload, callback or static asset into a page.
-  if (isLocaleExcludedPath(pathname)) return secure(NextResponse.next({ request: { headers: requestHeaders } }));
-  const canonicalPath = replaceLocaleHref(incomingPath, DEFAULT_LOCALE);
-  if (incomingPath !== canonicalPath) {
-    const destination = new URL(externalUrl!);
-    destination.pathname = canonicalPath;
-    const response = NextResponse.redirect(destination, 308);
-    // Commerce URLs may carry private query parameters.
-    response.headers.set("Cache-Control", "private, no-store");
-    return secure(response);
-  }
 
-  const renderPage = () => {
-    // Overwrite any client-supplied page path with the routed path.
-    requestHeaders.set(PATH_HEADER, pathname);
-    const destination = new URL(request.url);
-    destination.pathname = pathname;
-    return secure(NextResponse.rewrite(destination, { request: { headers: requestHeaders } }));
-  };
+  let canonicalPath = pathname;
   const normalizedPathname = pathname.toLowerCase();
 
   // Slugs written by catalog mutations are lowercase ASCII with single
   // hyphens. Skip malformed paths before consulting the shared redirect map.
-  if (!isCatalogPath(normalizedPathname)) return renderPage();
+  if (isCatalogPath(normalizedPathname)) {
+    canonicalPath = normalizedPathname;
+    const entityType = normalizedPathname.startsWith("/products/")
+      ? "PRODUCT"
+      : normalizedPathname.startsWith("/brands/")
+        ? "BRAND"
+        : "CATEGORY";
 
-  const entityType = normalizedPathname.startsWith("/products/")
-    ? "PRODUCT"
-    : normalizedPathname.startsWith("/brands/")
-      ? "BRAND"
-      : "CATEGORY";
-
-  try {
-    const redirect = await getCatalogRedirectByPath(
-      normalizedPathname,
-      entityType,
-    );
-    if (redirect) {
-      const destination = new URL(externalUrl!);
-      destination.pathname = replaceLocaleHref(redirect.destinationPath, DEFAULT_LOCALE);
-      return secure(NextResponse.redirect(destination, 308));
+    try {
+      const redirect = await getCatalogRedirectByPath(normalizedPathname, entityType);
+      if (redirect) canonicalPath = stripLocalePrefix(redirect.destinationPath);
+    } catch (error) {
+      // Keep canonical catalog pages available during a redirect lookup failure.
+      console.error("Catalog redirect lookup failed.", error);
     }
-  } catch (error) {
-    // Redirect history is an enhancement around otherwise functional pages.
-    // Fail open so cached canonical catalog pages remain available during a
-    // transient database or cache failure.
-    console.error("Catalog redirect lookup failed.", error);
   }
 
-  if (pathname === normalizedPathname) return renderPage();
+  if (incomingPath === canonicalPath) return secure(NextResponse.next({ request: { headers: requestHeaders } }));
 
   const destination = new URL(externalUrl!);
-  destination.pathname = replaceLocaleHref(normalizedPathname, DEFAULT_LOCALE);
-  return secure(NextResponse.redirect(destination, 308));
+  destination.pathname = canonicalPath;
+  const response = NextResponse.redirect(destination, 308);
+  // Old commerce links may carry private query parameters.
+  if (incomingPath !== pathname) response.headers.set("Cache-Control", "private, no-store");
+  return secure(response);
 }
 
 export const config = {
