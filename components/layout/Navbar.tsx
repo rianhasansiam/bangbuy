@@ -13,11 +13,12 @@ import {
   UserPlus,
   LogOut,
   ChevronDown,
+  Search,
   X,
 } from "lucide-react";
 import Link, { usePathname } from "@/lib/i18n/navigation";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { getLocaleDefinition } from "@/lib/i18n/registry";
 import { signOut } from "next-auth/react";
@@ -33,6 +34,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import SearchBar from "@/components/layout/SearchBar";
+import { useSurface } from "@/components/layout/SurfaceContext";
 import {
   DesktopCategoryMenu,
   MobileCategoryMenu,
@@ -58,6 +60,24 @@ const MENU_ITEMS: readonly MenuItem[] = [
 
 /** Grace period (ms) so the cursor can travel from trigger to dropdown content. */
 const HOVER_CLOSE_DELAY_MS = 120;
+
+function NavbarSearch(props: ComponentProps<typeof SearchBar> & { placeholder: string }) {
+  const surface = useSurface();
+  if (surface !== "public") return <SearchBar {...props} />;
+
+  // The separate catalog host opens the search page on commerce.
+  return (
+    <Link href="/search" onClick={props.onNavigate} className={cn("block w-full min-w-0", props.className)}>
+      <span className={cn(
+        "relative flex h-10 items-center rounded-xl border border-brand-border bg-white/60 pe-9 ps-11 text-sm text-gray-500",
+        props.inputClassName,
+      )}>
+        <Search aria-hidden="true" className="absolute start-3 h-5 w-5" />
+        <span className="truncate">{props.placeholder}</span>
+      </span>
+    </Link>
+  );
+}
 
 export default function Navbar({
   categories = [],
@@ -254,7 +274,7 @@ export default function Navbar({
         </nav>
 
         {/* DESKTOP SEARCH */}
-        <SearchBar
+        <NavbarSearch
           className="mx-4 hidden max-w-lg flex-1 md:block"
           placeholder={t("searchProducts")}
           recommendations={recommendedSearches}
@@ -458,7 +478,7 @@ export default function Navbar({
 
       {/* Persistent mobile search keeps catalog discovery visible without an extra tap. */}
       <div className="mx-auto w-full max-w-7xl px-1 pt-2 md:hidden sm:px-0">
-        <SearchBar
+        <NavbarSearch
           placeholder={t("searchProducts")}
           recommendations={recommendedSearches}
           inputClassName="h-11 border-2 border-brand-red/35 bg-brand-white ps-10 text-[16px] shadow-sm focus-visible:border-brand-red"
@@ -506,7 +526,7 @@ export default function Navbar({
 
         {/* Mobile Search */}
         <div className="border-b border-brand-border bg-brand-white/40 px-4 py-3">
-          <SearchBar
+          <NavbarSearch
             placeholder={t("search")}
             recommendations={recommendedSearches}
             inputClassName="rounded-xl border-brand-border bg-brand-white"

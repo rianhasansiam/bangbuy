@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { Session } from "next-auth";
 import { SessionProvider } from "next-auth/react";
 import { Provider as ReduxProvider } from "react-redux";
 
@@ -32,15 +33,17 @@ import StoreHydrator from "@/components/layout/StoreHydrator";
 export default function Providers({
   children,
   initialCurrencyContext = DEFAULT_CURRENCY_CONTEXT,
+  initialSession,
 }: {
   children: React.ReactNode;
   initialCurrencyContext?: CurrencyContext;
+  initialSession?: Session | null;
 }) {
   const [store] = useState(makeStore);
 
   return (
     <CurrencyProvider initialContext={initialCurrencyContext}>
-      <SessionProvider>
+      <SessionProvider session={initialSession}>
         <ReduxProvider store={store}>
           <StoreHydrator />
           {children}

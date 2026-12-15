@@ -1,8 +1,9 @@
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
+import Providers from "@/app/providers";
 import DocumentFrame from "@/components/layout/DocumentFrame";
-import PublicProviders from "@/components/layout/PublicProviders";
-import PublicNavbar from "@/components/layout/PublicNavbar";
+import PublicProviders, { PublicCatalogState } from "@/components/layout/PublicProviders";
+import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import TopBanner from "@/components/layout/TopBanner";
 import JsonLd from "@/components/seo/JsonLd";
@@ -21,16 +22,38 @@ export const viewport = rootViewport;
 export const dynamic = "force-dynamic";
 
 export default async function PublicRoot({ children }: { children: React.ReactNode }) {
-  // The proxy sets the surface for each configured host. Only commerce reads the session.
-  const canReadSession = !getSurfaceOrigins().separated || (await headers()).get(SURFACE_HEADER) === "private";
-  const [categories, currencyContext, session] = await Promise.all([
+  const isCommerce = !getSurfaceOrigins().separated || (await headers()).get(SURFACE_HEADER) === "private";
+  const [categories, currencyContext, session, locale, seo] = await Promise.all([
     getActiveCategoryTree().then(tree => tree.map(parsePublicCategoryNode)).catch(() => []),
     getRequestCurrencyContext(),
-    canReadSession ? auth().then(toAppSession) : null,
+    isCommerce ? auth().then(toAppSession) : null,
+    getRequestLocale(),
+    getTranslations("Seo"),
   ]);
-  const [locale, seo] = await Promise.all([getRequestLocale(), getTranslations("Seo")]);
-  return <DocumentFrame><PublicProviders currencyContext={currencyContext}>
-    <JsonLd data={[organizationJsonLd(seo("siteDescription")), websiteJsonLd(locale, seo("siteDescription"))]} />
-    <div><TopBanner /><PublicNavbar categories={categories} isSignedIn={Boolean(session)} isAdmin={session?.user.role === "ADMIN"} />{children}<Footer /></div>
-  </PublicProviders></DocumentFrame>;
+
+  const description = seo("siteDescription");
+  const document = (
+    <>
+      <JsonLd data={[organizationJsonLd(description), websiteJsonLd(locale, description)]} />
+      <div>
+        <TopBanner />
+        <Navbar categories={categories} />
+        {/* Catalog actions keep their existing handoff even when the header has commerce state. */}
+        {isCommerce ? <PublicCatalogState>{children}</PublicCatalogState> : children}
+        <Footer />
+      </div>
+    </>
+  );
+
+  return (
+    <DocumentFrame>
+      {isCommerce ? (
+        <Providers initialCurrencyContext={currencyContext} initialSession={session}>
+          {document}
+        </Providers>
+      ) : (
+        <PublicProviders currencyContext={currencyContext}>{document}</PublicProviders>
+      )}
+    </DocumentFrame>
+  );
 }

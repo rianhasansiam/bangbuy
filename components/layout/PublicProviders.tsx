@@ -21,9 +21,25 @@ function makeAnonymousCatalogStore() {
 }
 const anonymousSession = { data: null, status: "unauthenticated" as const, update: async () => null };
 
-export default function PublicProviders({ children, currencyContext }: { children: ReactNode; currencyContext: CurrencyContext }) {
+export function PublicCatalogState({ children }: { children: ReactNode }) {
   const [store] = useState(makeAnonymousCatalogStore);
-  return <SurfaceContext.Provider value="public"><CurrencyProvider initialContext={currencyContext}>
-    <SessionContext.Provider value={anonymousSession}><Provider store={store}>{children}<Toaster /><ConfirmDialog /></Provider></SessionContext.Provider>
-  </CurrencyProvider></SurfaceContext.Provider>;
+  return (
+    <SurfaceContext.Provider value="public">
+      <SessionContext.Provider value={anonymousSession}>
+        <Provider store={store}>{children}</Provider>
+      </SessionContext.Provider>
+    </SurfaceContext.Provider>
+  );
+}
+
+export default function PublicProviders({ children, currencyContext }: { children: ReactNode; currencyContext: CurrencyContext }) {
+  return (
+    <CurrencyProvider initialContext={currencyContext}>
+      <PublicCatalogState>
+        {children}
+        <Toaster />
+        <ConfirmDialog />
+      </PublicCatalogState>
+    </CurrencyProvider>
+  );
 }
