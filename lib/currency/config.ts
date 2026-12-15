@@ -1,6 +1,6 @@
 export const BASE_CURRENCY = "BDT" as const;
 
-/** The storefront language is always English, independent of detected country. */
+/** Default locale for currency formatting. */
 export const DISPLAY_LOCALE = "en-US" as const;
 
 export const SUPPORTED_CURRENCIES = [
@@ -72,7 +72,6 @@ export function parseCurrencyCode(value: unknown): CurrencyCode | null {
 }
 
 export const CURRENCY_CONTEXT_SOURCES = [
-  "geo",
   "cookie",
   "fallback",
 ] as const;
@@ -89,7 +88,6 @@ export type CurrencyContext = {
   currency: CurrencyCode;
   exchangeRate: string;
   exchangeRateTimestamp: string | null;
-  countryCode: string | null;
   source: CurrencyContextSource;
 };
 
@@ -100,6 +98,5 @@ export const DEFAULT_CURRENCY_CONTEXT = Object.freeze({
   currency: BASE_CURRENCY,
   exchangeRate: "1",
   exchangeRateTimestamp: null,
-  countryCode: null,
   source: "fallback",
 } as const satisfies CurrencyContext);

@@ -8,9 +8,9 @@ import type {
 import {
   BASE_CURRENCY,
   CURRENCY_CONTEXT_SOURCES,
+  DEFAULT_CURRENCY_CONTEXT,
   isCurrencyCode,
 } from "./config";
-import { normalizeCountryCode } from "./country-currency";
 import { convertFromBDT, convertToBDT } from "./convert-money";
 import { normalizeDecimalInput } from "./decimal";
 
@@ -18,7 +18,6 @@ export type CreatePricingContextInput = {
   currency?: unknown;
   exchangeRate?: DecimalInput;
   exchangeRateTimestamp?: string | Date | null;
-  countryCode?: unknown;
   source?: unknown;
 };
 
@@ -59,17 +58,6 @@ function normalizePositiveRate(value: DecimalInput): string | null {
   }
 }
 
-function fallbackContext(countryCode: string | null): CurrencyContext {
-  return {
-    baseCurrency: BASE_CURRENCY,
-    currency: BASE_CURRENCY,
-    exchangeRate: "1",
-    exchangeRateTimestamp: null,
-    countryCode,
-    source: "fallback",
-  };
-}
-
 /**
  * Build a serializable, validated context. Invalid/unsupported currencies or
  * unusable foreign quotes downgrade atomically to BDT at rate 1.
@@ -77,30 +65,23 @@ function fallbackContext(countryCode: string | null): CurrencyContext {
 export function createPricingContext(
   input: CreatePricingContextInput = {},
 ): CurrencyContext {
-  const countryCode = normalizeCountryCode(input.countryCode);
-  if (!isCurrencyCode(input.currency)) return fallbackContext(countryCode);
+  if (!isCurrencyCode(input.currency)) return { ...DEFAULT_CURRENCY_CONTEXT };
+
+  const source = isContextSource(input.source) ? input.source : "fallback";
 
   if (input.currency === BASE_CURRENCY) {
-    return {
-      baseCurrency: BASE_CURRENCY,
-      currency: BASE_CURRENCY,
-      exchangeRate: "1",
-      exchangeRateTimestamp: null,
-      countryCode,
-      source: isContextSource(input.source) ? input.source : "fallback",
-    };
+    return { ...DEFAULT_CURRENCY_CONTEXT, source };
   }
 
   const exchangeRate = normalizePositiveRate(input.exchangeRate);
-  if (!exchangeRate) return fallbackContext(countryCode);
+  if (!exchangeRate) return { ...DEFAULT_CURRENCY_CONTEXT };
 
   return {
     baseCurrency: BASE_CURRENCY,
     currency: input.currency,
     exchangeRate,
     exchangeRateTimestamp: normalizeTimestamp(input.exchangeRateTimestamp),
-    countryCode,
-    source: isContextSource(input.source) ? input.source : "geo",
+    source,
   };
 }
 

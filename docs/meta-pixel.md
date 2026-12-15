@@ -95,8 +95,8 @@ never establish payment success. Existing Airwallex verification, webhooks,
 polling and order authorization remain responsible for confirmation. Pending,
 failed, cancelled, unpaid and review-required payment states cannot qualify.
 
-The application stores base prices in BDT and chooses display currency by
-IP/cookie. Tracking preserves that behavior and uses the existing cached
+The application stores base prices in BDT. Storefront prices default to BDT and
+can use an explicit `currency` preference cookie. Tracking uses the cached
 BDT-to-USD quote and decimal conversion utility. Monetary parameters are numeric
 USD major units, never integer cents or a foreign amount relabeled as USD.
 Purchase prefers the saved USD order total, then the confirmed USD payment amount.

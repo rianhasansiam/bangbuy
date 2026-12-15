@@ -180,8 +180,7 @@ not an unverified package source:
 ```bash
 sudo apt update
 sudo apt install -y git curl ca-certificates build-essential nginx \
-  certbot python3-certbot-nginx cron logrotate postgresql-common \
-  libnginx-mod-http-geoip2 geoipupdate file
+  certbot python3-certbot-nginx cron logrotate postgresql-common file
 sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh
 sudo apt update
 sudo apt install -y postgresql-client-18
@@ -386,11 +385,6 @@ AIRWALLEX_RETURN_URL=https://bangbuy.net/orders/payment-return
 EXCHANGE_RATE_API_KEY=
 EXCHANGE_RATE_REFRESH_HOURS=6
 CRON_SECRET=
-CURRENCY_DEBUG_SECRET=
-
-# The section 9 Nginx GeoIP2 config creates and overwrites this header.
-GEO_COUNTRY_HEADER=X-BangBuy-Country
-# DEV_COUNTRY is development-only and must be unset in production.
 ```
 
 Generate independent secrets; never reuse `AUTH_SECRET` for a scheduler or
@@ -772,10 +766,9 @@ The 30-second stop timeout allows in-flight requests to drain on `SIGTERM`.
 
 ## 9. Nginx reverse proxy
 
-The production country source is the local GeoLite2 database. Keep its
-directive in the Nginx `http` context, preferably in
-`/etc/nginx/conf.d/00-bangbuy-geoip.conf` (files in `conf.d` are already
-included from the audited `/etc/nginx/nginx.conf`):
+Keep one declaration of the BangBuy access-log format in the Nginx `http`
+context. For a new deployment, use `/etc/nginx/conf.d/00-bangbuy-logging.conf`.
+The audited `/etc/nginx/nginx.conf` already includes files in `conf.d`.
 
 ```nginx
 # Avoid logging query strings from OAuth/payment callbacks.
@@ -783,29 +776,7 @@ log_format bangbuy_privacy
     '$remote_addr [$time_iso8601] '
     '"$request_method $uri $server_protocol" $status $body_bytes_sent '
     'rt=$request_time urt=$upstream_response_time';
-
-geoip2 /var/lib/GeoIP/GeoLite2-Country.mmdb {
-    auto_reload 1h;
-    $bangbuy_country_code country iso_code;
-}
 ```
-
-The host-package section installs the module and updater. Put the MaxMind
-account/license details and `EditionIDs GeoLite2-Country` in `/etc/GeoIP.conf`,
-then provision the database without exposing those values:
-
-```bash
-sudoedit /etc/GeoIP.conf
-sudo chown root:root /etc/GeoIP.conf
-sudo chmod 600 /etc/GeoIP.conf
-sudo geoipupdate
-sudo test -r /var/lib/GeoIP/GeoLite2-Country.mmdb
-ls -l /etc/nginx/modules-enabled/*geoip2*
-sudo nginx -t
-```
-
-Maintain the licensed database with the scheduled task in section 11. Do not
-commit the database, license key, or updater configuration to Git.
 
 The following is the **complete target BangBuy virtual-host configuration** for
 the audited Nginx 1.24 direct-origin topology. It makes `bangbuy.net` canonical,
@@ -886,12 +857,6 @@ server {
         # The application treats the first X-Forwarded-For address as client IP.
         proxy_set_header X-Forwarded-For $remote_addr;
 
-        # Clear visitor-controlled provider headers. Only the local GeoIP2
-        # result is trusted because GEO_COUNTRY_HEADER=X-BangBuy-Country.
-        proxy_set_header CF-IPCountry "";
-        proxy_set_header X-Vercel-IP-Country "";
-        proxy_set_header CloudFront-Viewer-Country "";
-        proxy_set_header X-BangBuy-Country $bangbuy_country_code;
         proxy_set_header Connection "";
         proxy_hide_header X-Powered-By;
 
@@ -907,9 +872,7 @@ server {
 ```
 
 This configuration assumes visitors reach Nginx directly, which DNS did during
-the audit. If a CDN is introduced, do not blindly keep it: restrict direct
-origin access, configure Nginx real-IP handling only for the CDN's published
-IP ranges, and define exactly one trusted country-header source.
+the audit.
 
 If the certificate already exists, enable the site and validate the complete
 effective configuration before reloading. On a first deployment, use the HTTP
@@ -934,9 +897,7 @@ If Cloudflare or another CDN is later placed in front of Nginx, `$remote_addr`
 initially identifies the CDN edge. Configure Nginx real-IP handling **only**
 for the provider's current published IP ranges, restrict direct origin access,
 and then continue to pass the overwritten `$remote_addr`. Never trust an
-arbitrary incoming `X-Forwarded-For` or country header. For BangBuy's supported
-country-detection topologies, follow
-[`docs/currency-exchange-rates-vps.md`](docs/currency-exchange-rates-vps.md).
+arbitrary incoming `X-Forwarded-For` header.
 
 Do not add a generic Nginx `proxy_cache` for HTML, RSC, `/api`, `/admin`, auth,
 cart, checkout, profile, wishlist, or order traffic. Those responses may be
@@ -1115,19 +1076,8 @@ sudo -u bangbuy -H crontab -l
 sudo stat -c '%n owner=%U group=%G mode=%a' /etc/bangbuy/cron/*.curl
 ```
 
-Provision a weekly GeoLite2 update separately as root after the manual
-`geoipupdate` succeeds. Create `/etc/cron.d/bangbuy-geoip` with:
-
-```cron
-SHELL=/bin/bash
-PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-17 3 * * 3 root /usr/bin/geoipupdate && /usr/sbin/nginx -t && /usr/bin/systemctl reload nginx
-```
-
-Set that file to `root:root` mode `0644`, verify the first manual run, and alert
-when the database age exceeds eight days. At audit time only Certbot's renewal
-timer was present; the GeoIP update, three application jobs, and backup job were
-absent.
+At audit time only Certbot's renewal timer was present. The three application
+jobs and the backup job were absent.
 
 Review execution with:
 

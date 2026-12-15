@@ -155,7 +155,6 @@ export async function resolveAirwallexPaymentRate(
     currency: paymentCurrency,
     exchangeRate: quote.rate,
     exchangeRateTimestamp: quote.fetchedAt,
-    countryCode: safeDisplayContext.countryCode,
     source: "fallback",
   });
   if (
