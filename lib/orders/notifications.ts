@@ -1,8 +1,7 @@
 /**
  * Order status-change notifications.
  *
- * This project ships no server-side email/SMS provider, so this module
- * is the single, pluggable trigger point: `buildOrderStatusNotification`
+ * Status-change messages currently use a server-log sink. `buildOrderStatusNotification`
  * is a pure function (easily unit-tested and reusable), and
  * `notifyOrderStatusChange` performs best-effort delivery. The default
  * sink logs a structured record server-side — swap it for a real

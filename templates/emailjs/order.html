@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>New BangBuy Order</title>
+
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        background: #f1f5f9;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+
+      table {
+        border-collapse: collapse;
+      }
+
+      @media (max-width: 600px) {
+        .outer-padding {
+          padding: 16px !important;
+        }
+
+        .content-padding {
+          padding: 20px !important;
+        }
+
+        .h1 {
+          font-size: 22px !important;
+        }
+
+        .info-label {
+          width: 90px !important;
+        }
+
+      }
+    </style>
+  </head>
+
+  <body>
+    <table role="presentation" width="100%" bgcolor="#f1f5f9">
+      <tr>
+        <td align="center" class="outer-padding" style="padding: 32px 20px;">
+          <table role="presentation" width="600" style="width: 100%; max-width: 600px; background: #ffffff; border-radius: 18px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 14px 35px rgba(15, 23, 42, 0.10);">
+            <tr>
+              <td class="content-padding" bgcolor="#0f172a" style="padding: 28px; background: #0f172a; color: #ffffff;">
+                <div style="display: inline-block; padding: 6px 10px; background: #1e293b; border-radius: 999px; font-size: 12px; letter-spacing: 0.3px; color: #cbd5e1;">
+                  BangBuy Orders
+                </div>
+                <h1 class="h1" style="margin: 14px 0 0; font-size: 26px; line-height: 1.25; font-weight: 700; color: #ffffff;">
+                  New order {{order_number}}
+                </h1>
+              </td>
+            </tr>
+
+            <tr>
+              <td class="content-padding" style="padding: 28px;">
+                <table role="presentation" width="100%" style="margin-bottom: 20px;">
+                  <tr>
+                    <td style="padding: 12px 14px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; font-size: 13px; line-height: 1.6; color: #1e3a8a;">
+                      <strong>Placed</strong> {{placed_at}}<br>
+                      <strong>Status</strong> {{order_status}}
+                    </td>
+                  </tr>
+                </table>
+
+                <h2 style="margin: 0 0 12px; font-size: 17px; font-weight: 700; color: #0f172a;">
+                  Customer Details
+                </h2>
+                <table role="presentation" width="100%" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; font-size: 14px; line-height: 1.5; color: #334155;">
+                  <tr>
+                    <td class="info-label" valign="top" style="width: 120px; padding: 12px 16px; color: #64748b; border-bottom: 1px solid #e2e8f0;">Name</td>
+                    <td style="padding: 12px 16px; font-weight: 600; word-break: break-word; border-bottom: 1px solid #e2e8f0;">{{customer_name}}</td>
+                  </tr>
+                  <tr>
+                    <td class="info-label" valign="top" style="padding: 12px 16px; color: #64748b; border-bottom: 1px solid #e2e8f0;">Email</td>
+                    <td style="padding: 12px 16px; word-break: break-word; border-bottom: 1px solid #e2e8f0;">{{customer_email}}{{^customer_email}}Not provided{{/customer_email}}</td>
+                  </tr>
+                  <tr>
+                    <td class="info-label" valign="top" style="padding: 12px 16px; color: #64748b; border-bottom: 1px solid #e2e8f0;">Phone</td>
+                    <td style="padding: 12px 16px; word-break: break-word; border-bottom: 1px solid #e2e8f0;">{{customer_phone}}</td>
+                  </tr>
+                  <tr>
+                    <td class="info-label" valign="top" style="padding: 12px 16px; color: #64748b;">Shipping</td>
+                    <td style="padding: 12px 16px; white-space: pre-line; word-break: break-word;">{{shipping_summary}}</td>
+                  </tr>
+                </table>
+
+                <h2 style="margin: 24px 0 12px; font-size: 17px; font-weight: 700; color: #0f172a;">
+                  Items
+                </h2>
+                <table role="presentation" width="100%" style="border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; font-size: 14px; line-height: 1.5; color: #334155;">
+                  <tr>
+                    <td>
+                      {{#items}}
+                      <table role="presentation" width="100%" style="border-bottom: 1px solid #e2e8f0;">
+                        <tr>
+                          <td valign="top" style="padding: 12px 8px 12px 16px; word-break: break-word;">
+                            <strong style="color: #0f172a;">{{item_name}}</strong>
+                            {{#item_variant}}<br><span style="color: #64748b;">{{item_variant}}</span>{{/item_variant}}
+                            <br><span style="color: #64748b;">{{item_quantity}} &times; {{item_unit_price}}</span>
+                          </td>
+                          <td align="right" valign="top" style="padding: 12px 16px 12px 8px; font-weight: 600; color: #0f172a;">{{item_total}}</td>
+                        </tr>
+                      </table>
+                      {{/items}}
+                      {{#omitted_item_count}}
+                      <p style="margin: 0; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; font-size: 13px; color: #64748b;">
+                        Additional item lines in Admin &rarr; Orders ({{omitted_item_count}}).
+                      </p>
+                      {{/omitted_item_count}}
+                      <table role="presentation" width="100%" style="background: #f8fafc;">
+                        <tr>
+                          <td style="padding: 12px 8px 3px 16px;">Subtotal</td>
+                          <td align="right" style="padding: 12px 16px 3px 8px;">{{subtotal}}</td>
+                        </tr>
+                        <tr>
+                          <td style="padding: 3px 8px 3px 16px;">Shipping</td>
+                          <td align="right" style="padding: 3px 16px 3px 8px;">{{shipping_cost}}</td>
+                        </tr>
+                        <tr>
+                          <td style="padding: 3px 8px 3px 16px;">Discount</td>
+                          <td align="right" style="padding: 3px 16px 3px 8px;">{{discount}}</td>
+                        </tr>
+                      </table>
+                      {{#tax}}
+                      <table role="presentation" width="100%" style="background: #f8fafc;">
+                        <tr>
+                          <td style="padding: 3px 8px 3px 16px;">Tax</td>
+                          <td align="right" style="padding: 3px 16px 3px 8px;">{{tax}}</td>
+                        </tr>
+                      </table>
+                      {{/tax}}
+                      <table role="presentation" width="100%" style="background: #f8fafc; font-size: 16px; font-weight: 700; color: #0f172a;">
+                        <tr>
+                          <td style="padding: 10px 8px 12px 16px;">Total</td>
+                          <td align="right" style="padding: 10px 16px 12px 8px;">{{total}}</td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+
+                <h2 style="margin: 24px 0 12px; font-size: 17px; font-weight: 700; color: #0f172a;">
+                  Payment
+                </h2>
+                <table role="presentation" width="100%" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; font-size: 14px; line-height: 1.5; color: #334155;">
+                  <tr>
+                    <td class="info-label" style="width: 120px; padding: 12px 16px; color: #64748b; border-bottom: 1px solid #e2e8f0;">Method</td>
+                    <td style="padding: 12px 16px; border-bottom: 1px solid #e2e8f0;">{{payment_method}}</td>
+                  </tr>
+                  <tr>
+                    <td class="info-label" style="padding: 12px 16px; color: #64748b;">Status</td>
+                    <td style="padding: 12px 16px;">{{payment_status}}</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <tr>
+              <td style="padding: 18px 28px; font-size: 12px; line-height: 1.6; color: #64748b; background: #f8fafc; border-top: 1px solid #e2e8f0;">
+                Open Admin &rarr; Orders and search by order number.
+              </td>
+            </tr>
+          </table>
+
+          <p style="margin: 18px 0 0; font-size: 12px; color: #94a3b8;">
+            Automated BangBuy order notification
+          </p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

@@ -1,5 +1,5 @@
 import { jsonError, ok } from "@/lib/api/response";
-import { isExchangeRateRefreshAuthorized } from "@/lib/currency/exchange-rate-refresh-auth";
+import { isCronAuthorized } from "@/lib/auth/cron";
 import { refreshExchangeRates } from "@/lib/currency/exchange-rate.service";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 async function handleRefresh(request: Request) {
   const secret = process.env.CRON_SECRET?.trim() ?? "";
-  if (!isExchangeRateRefreshAuthorized(request, secret)) {
+  if (!isCronAuthorized(request, secret)) {
     return jsonError(401, "Unauthorized.");
   }
 

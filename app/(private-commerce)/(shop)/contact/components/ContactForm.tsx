@@ -4,7 +4,6 @@ import { useInterfaceTranslations } from "@/components/i18n/translate";
 
 import { useId, useState } from "react";
 import Link from "@/lib/i18n/navigation";
-import emailjs from "@emailjs/browser";
 import {
   Send,
   User,
@@ -18,10 +17,6 @@ import {
 import { toast } from "@/lib/feedback";
 import { siteConfig } from "@/lib/seo/site";
 import { ButtonLoader } from "@/components/ui/loading";
-
-const SERVICE_ID = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID ?? "";
-const TEMPLATE_ID = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID ?? "";
-const PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY ?? "";
 
 const subjects = [
   "General Inquiry",
@@ -51,27 +46,8 @@ export default function ContactForm() {
     setStatus("sending");
     setErrorMsg("");
 
-    const emailJsConfigured = Boolean(SERVICE_ID && TEMPLATE_ID && PUBLIC_KEY);
-
-    const visitTime = new Date().toLocaleString("en-IN", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    });
-
-    const templateParams = {
-      from_name: name,
-      user_email: email,
-      subject,
-      phone: phone || "Not provided",
-      message,
-      visit_time: visitTime,
-    };
-
     try {
-      // 1) Persist to our own DB first so we never lose a message even
-      //    if EmailJS hiccups. The API responds 201 on success and
-      //    revalidates the admin "Messages" cache for us.
-      const dbResponse = await fetch("/api/contact", {
+      const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -83,10 +59,10 @@ export default function ContactForm() {
         }),
       });
 
-      if (!dbResponse.ok) {
+      if (!response.ok) {
         let payload: unknown = null;
         try {
-          payload = (await dbResponse.json()) as unknown;
+          payload = (await response.json()) as unknown;
         } catch {
           // ignore
         }
@@ -96,22 +72,6 @@ export default function ContactForm() {
             ? ((payload as { error?: string }).error ?? fallback)
             : fallback;
         throw new Error(apiError);
-      }
-
-      // 2) Best-effort email notification. A failure here doesn't roll
-      //    back the saved message — admin still sees it in the panel.
-      if (emailJsConfigured) {
-        try {
-          await emailjs.send(SERVICE_ID, TEMPLATE_ID, templateParams, {
-            publicKey: PUBLIC_KEY,
-          });
-        } catch (emailErr) {
-          console.warn("[contact] EmailJS notification failed", emailErr);
-        }
-      } else {
-        console.warn(
-          "[contact] EmailJS not configured — message saved to DB only.",
-        );
       }
 
       setStatus("sent");

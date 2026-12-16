@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/api/guards";
@@ -11,6 +11,7 @@ import { rateLimitPersistent } from "@/lib/auth/rate-limit";
 import { invalidateProductsById } from "@/lib/cache/catalog-invalidation";
 import { revalidateCacheTags } from "@/lib/cache/revalidation";
 import { placeOrder } from "@/lib/services/checkout.service";
+import { sendOrderPlacedEmail } from "@/lib/services/order-email";
 import { handleServiceError } from "@/lib/services/service-error";
 import { checkoutSchema } from "@/lib/validations/checkout.validation";
 import { getCurrencyContextFromRequest } from "@/lib/currency/request-currency";
@@ -78,6 +79,7 @@ export async function POST(request: NextRequest) {
       parsed.data,
       currencyContext,
     );
+    if (!result.idempotentReplay) after(() => sendOrderPlacedEmail(result.order));
     // Order creation changes stock and (optionally) empties the cart.
     await invalidateProductsById(
       result.order.items.flatMap((item) =>

@@ -12,7 +12,7 @@ function digest(value: string) {
  * Constant-time comparison for the scheduler Bearer credential. Invalid
  * header shapes are still digested so token comparison never uses `===`.
  */
-export function isExchangeRateRefreshAuthorized(
+export function isCronAuthorized(
   request: Request,
   secret: string,
 ): boolean {

@@ -46,7 +46,7 @@ const nextConfig: NextConfig = {
             },
           ],
           // Legacy ImgBB images: reuse the storefront's resized cache in dev.
-          destination: "https://bangbuy.net/_next/image",
+          destination: "http://localhost:3000/_next/image",
         },
       ],
       afterFiles: [],
@@ -86,6 +86,8 @@ const nextConfig: NextConfig = {
         port: "",
         pathname: "/photo-1542838132-92c53300491e",
       },
+      // Existing catalog records can reference uploads on the public storefront.
+      new URL("https://bangbuy.net/uploads/**"),
       // VPS-hosted uploads — added dynamically from UPLOAD_PUBLIC_URL
       ...(uploadRemotePattern() ? [uploadRemotePattern()!] : []),
     ],

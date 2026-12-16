@@ -26,7 +26,8 @@ export default async function DocumentFrame({ children }: { children: ReactNode 
   const messages = selectClientMessages(await loadBundledMessages(), pathname);
   const origins = getSurfaceOrigins();
   const usdExchangeRate = quote?.currency === "USD" ? quote.rate : null;
-  return <html lang={locale} dir={getLocaleDefinition(locale).direction} data-surface-configured="true" data-storefront-origin={origins.separated ? origins.storefront : ""} data-commerce-origin={origins.separated ? origins.commerce : ""} className={`${sans.className} ${sans.variable} ${mono.variable} h-full antialiased`}>
+  // Browser extensions can add attributes to the document root before React hydrates.
+  return <html lang={locale} dir={getLocaleDefinition(locale).direction} data-surface-configured="true" data-storefront-origin={origins.separated ? origins.storefront : ""} data-commerce-origin={origins.separated ? origins.commerce : ""} className={`${sans.className} ${sans.variable} ${mono.variable} h-full antialiased`} suppressHydrationWarning>
     <body suppressHydrationWarning><IntlProvider locale={locale} messages={messages}><CookieConsent /><Suspense fallback={null}><MetaPixel usdExchangeRate={usdExchangeRate} /></Suspense>{children}</IntlProvider></body>
   </html>;
 }

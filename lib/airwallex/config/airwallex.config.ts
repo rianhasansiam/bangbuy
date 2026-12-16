@@ -1,14 +1,27 @@
 import "server-only";
 
+import { ZodError } from "zod";
+
 import { AirwallexConfigurationError } from "../errors/airwallex.errors";
 import {
   parseAirwallexEnvironment,
   type AirwallexEnvironment,
 } from "./airwallex.env";
 
-// Parsed once per server instance. Enabled production deployments therefore
-// fail during module initialization when credentials are incomplete.
-export const airwallexConfig = parseAirwallexEnvironment(process.env);
+function loadAirwallexConfig(): AirwallexEnvironment {
+  try {
+    return parseAirwallexEnvironment(process.env);
+  } catch (error) {
+    if (!(error instanceof ZodError)) throw error;
+
+    console.error("[payments.airwallex] Airwallex disabled due to invalid configuration", {
+      invalidSettings: error.issues.map(({ path }) => path.join(".")),
+    });
+    return parseAirwallexEnvironment({});
+  }
+}
+
+export const airwallexConfig = loadAirwallexConfig();
 
 export function requireAirwallexConfig(): AirwallexEnvironment & {
   clientId: string;

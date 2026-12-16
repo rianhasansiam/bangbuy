@@ -4,7 +4,6 @@ import { Loader2 } from "lucide-react";
 import type React from "react";
 
 import { cn } from "@/lib/utils";
-import { siteConfig } from "@/lib/seo/site";
 
 type LoadingSpinnerProps = {
   className?: string;
@@ -596,40 +595,5 @@ export function AdminTablePageSkeleton({
       </div>
       <TableSkeleton rows={7} columns={columns} ariaLabel={i18n(title)} />
     </section>
-  );
-}
-
-export function HomePageSkeleton() {
-  return (
-    <main className="bg-brand-light-bg" aria-busy="true">
-      <div className="mx-auto max-w-7xl px-3 py-4 sm:px-4 lg:px-6">
-        <div className="overflow-hidden rounded-3xl border border-brand-border bg-brand-white p-5 shadow-sm">
-          <Skeleton className="h-8 w-44" />
-          <Skeleton className="mt-4 h-12 w-full max-w-2xl" />
-          <Skeleton className="mt-8 aspect-[16/6] w-full rounded-2xl" />
-        </div>
-      </div>
-      <div className="mx-auto max-w-7xl px-3 pb-10 sm:px-4 lg:px-6">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <CardSkeleton key={index} lines={2} />
-          ))}
-        </div>
-      </div>
-    </main>
-  );
-}
-
-export function BrandLoadingText({
-  text = `Preparing ${siteConfig.name}...`,
-}: {
-  text?: string;
-}) {
-  const i18n = useInterfaceTranslations("InterfaceUiLoading");
-  return (
-    <span className="inline-flex items-center gap-2 text-sm font-semibold text-brand-red">
-      <LoadingSpinner decorative size="sm" />
-      {i18n(text)}
-    </span>
   );
 }

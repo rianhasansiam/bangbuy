@@ -63,10 +63,6 @@ export type CategoryDto = CategoryRecord & {
   children?: CategoryDto[];
 };
 
-/** Compatibility aliases retained for existing server/UI imports. */
-export type Category = CategoryDto;
-export type CategoryWithProductCount = CategoryDto;
-
 export type CategoryServiceErrorCode =
   | "CATEGORY_NOT_FOUND"
   | "PARENT_NOT_FOUND"

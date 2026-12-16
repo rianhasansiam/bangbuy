@@ -30,7 +30,6 @@ export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
-    seed: "tsx prisma/seed.ts",
   },
   datasource: {
     // Migration advisory locks are session-scoped and must bypass PgBouncer.

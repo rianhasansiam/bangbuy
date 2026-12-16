@@ -4,7 +4,7 @@ import { parseMetaPixelIds } from "@/lib/meta-pixel";
 /** Documents permit first-party assets and the providers needed for their surface. */
 export function documentSecurityHeaders(surface: Surface): Record<string, string> {
   const scripts = surface === "public" ? "" : "https://*.airwallex.com https://*.sslcommerz.com";
-  const connections = surface === "public" ? "" : "https://*.airwallex.com https://*.sslcommerz.com https://api.emailjs.com";
+  const connections = surface === "public" ? "" : "https://*.airwallex.com https://*.sslcommerz.com";
   const metaEnabled = process.env.NODE_ENV !== "test" &&
     (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_META_PIXEL_TEST_MODE === "true") && parseMetaPixelIds().length > 0;
   const metaScript = metaEnabled ? "https://connect.facebook.net" : "";

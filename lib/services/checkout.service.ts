@@ -845,8 +845,7 @@ async function placeOrderInternal(
   const settings = settingsToSnapshot(await getStoreSettings());
 
   // Account-backed orders always use the account email, never a client
-  // override. Guest orders preserve the optional contact email entered by
-  // the admin so a receipt can still be sent where available.
+  // override. Guest orders preserve the optional contact email.
   let customerEmail: string | null;
   if (userId) {
     const account = await prisma.user.findUnique({
@@ -1245,6 +1244,7 @@ export async function placeOrder(
     order: result.order,
     summary: result.summary,
     promo: result.promo,
+    idempotentReplay: result.idempotentReplay,
   };
 }
 

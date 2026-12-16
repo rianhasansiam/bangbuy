@@ -15,7 +15,6 @@ A Bangladesh-focused, mobile-first e-commerce storefront and administration plat
 | Validation | Zod 4 |
 | Database | PostgreSQL, Prisma 7, `@prisma/adapter-pg` |
 | Payments | SSLCommerz, Airwallex |
-| Email | EmailJS (browser SDK) |
 | Image Uploads | VPS filesystem, Nginx, Sharp; restricted SSH for local development |
 | PDF Generation | jsPDF + jsPDF AutoTable |
 | Package Manager | npm |
@@ -30,7 +29,7 @@ The website uses English and serves pages at unprefixed URLs such as `/products`
 Old links such as `/en/products` redirect to `/products`. For translation tooling
 development, use a dedicated local database. LibreTranslate runs in a dedicated
 Python 3.11 virtual environment, uses persistent local model storage, and defaults
-to `http://127.0.0.1:5001`. [Local translation setup](docs/translation-local-setup.md), [Translation architecture](docs/translation-architecture.md), [Translation VPS runbook](docs/translation-vps-setup.md).
+to `http://127.0.0.1:5001`.
 
 To work on the translation service locally, run
 `scripts/translation/install-local.sh --python python3.11`,
@@ -66,35 +65,29 @@ npm ci
 
 ### Step 3 — Set up environment variables
 
-**Windows (PowerShell):**
-```powershell
-Copy-Item .env.example .env
+Create a private `.env` file in the project root and enter your local settings.
+
+```dotenv
+DATABASE_URL=postgresql://USER:PASSWORD@127.0.0.1:5432/DATABASE
+AUTH_SECRET=
+AUTH_URL=http://localhost:3000
+SITE_URL=http://localhost:3000
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
-**Mac / Linux:**
-```bash
-cp .env.example .env
+Use `openssl rand -hex 32` to generate a local authentication secret. Preserve
+the existing `AUTH_SECRET` when deploying an update to keep sessions valid.
+Set `DIRECT_URL` if migrations need a separate direct PostgreSQL connection.
+Optional Google sign-in uses `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`.
 
-```
-
-Configure the existing database, authentication, payment and upload settings
-privately. The optional origin settings in `.env.example` support separate
-catalog and commerce hosts; leave them blank for the existing single-origin
-deployment. Preserve customer sessions, carts and payment callback origins.
-
-The [customer journey and checkout architecture document](docs/bangbuy-customer-journey-and-checkout-architecture.docx)
-explains the screens from home to receipt. Deployment preparation is collected in
-the [deployment runbook](docs/deployment-runbook.md),
-[rollback runbook](docs/deployment-rollback.md),
-[blocker matrix](docs/deployment-blockers.md),
-[redacted environment checklist](docs/deployment-environment.md),
-[customer-state migration](docs/customer-state-migration.md),
-[database operations](docs/deployment-database-and-worker.md) and
-[staging verification](docs/deployment-staging-verification.md).
-Both existing apex and www origins need a tested customer-state compatibility
-plan before strict two-origin cutover. Repository changes do not deploy the
-application or apply database migrations. Review the tracking-table removal
-migration and stop any previously deployed conversion worker before release.
+Leave `STOREFRONT_ORIGIN` and `COMMERCE_ORIGIN` unset for a single-origin
+deployment. For separate origins, use exact HTTPS origins and match the
+`NEXT_PUBLIC_STOREFRONT_ORIGIN` and `NEXT_PUBLIC_COMMERCE_ORIGIN` build settings.
+Keep existing apex and `www` carts, sessions, guest receipts and payment returns
+accessible on their original hosts during any origin migration. A redirect
+cannot transfer host-only cookies or browser storage. Use the
+[browser state auditor](scripts/audit-browser-state.mts) on an operator-controlled
+profile. Run `npm run migration:audit-browser -- --help` for usage.
 
 ---
 
@@ -102,7 +95,7 @@ migration and stop any previously deployed conversion worker before release.
 
 Use a separate development database for this step. When connected to the VPS
 production database through the tunnel described below, skip development
-migrations, resets, and seeding.
+migrations and resets.
 
 ```bash
 npx prisma migrate dev
@@ -174,7 +167,7 @@ Keep the shared upload settings in `.env`:
 
 ```dotenv
 UPLOAD_DIR="/var/www/uploads/bangbuy"
-UPLOAD_PUBLIC_URL="https://bangbuy.net/uploads"
+UPLOAD_PUBLIC_URL="http://localhost:3000/uploads"
 MAX_UPLOAD_SIZE_MB="5"
 ```
 
@@ -234,14 +227,100 @@ invalid files and oversized requests are rejected.
 
 ---
 
+## Airwallex payments
+
+Airwallex uses hosted checkout. BangBuy saves the order, stock reservation and
+frozen payment quote before opening the provider. The quote records the amount,
+currency and exchange rate that apply to that order. The current checkout picker
+hides Airwallex for new orders. Existing eligible orders can resume payment on
+the same reserved order from the order page.
+
+The customer returns to `/orders/payment-return?orderId=<id>`. Status polling and
+payment retry require the registered owner's session or the guest's order-scoped
+HttpOnly cookie on the original commerce origin. Guest email is optional for
+Airwallex. The return page polls every 2.5 seconds for up to 60 seconds, then
+offers manual refresh and access to the order. Return parameters identify the
+order. Payment confirmation comes from server-side provider verification.
+
+| Entry point | Purpose |
+| --- | --- |
+| `POST /api/payments/airwallex/initiate` | Starts or resumes hosted payment for an authorized order. |
+| `GET /api/payments/airwallex/status/[orderId]` | Returns the verified payment state to an authorized customer. |
+| `POST /api/payments/airwallex/webhook` | Verifies the provider signature and stores unique webhook events before acknowledging them. |
+| `POST /api/payments/airwallex/reconcile` | Processes stored webhook events and reconciles outstanding payments with the provider. |
+
+Provider verification checks the order and payment identities, amount, currency,
+frozen quote and allowed state transitions. Verified success marks the payment
+`PAID` and advances an eligible pending order to `PAYMENT_CONFIRMED`. A mismatch
+can require manual review. If optional Meta Pixel tracking is configured and
+allowed, Purchase is emitted after the return flow reports `SUCCEEDED` and the
+authorized order record reports `AIRWALLEX`, `PAID` and no review required. Purchase
+deduplication is scoped to each Pixel and order.
+
+### Airwallex configuration and recovery
+
+Configure these values in the private application environment.
+
+| Setting | Purpose |
+| --- | --- |
+| `AIRWALLEX_ENABLED` and `AIRWALLEX_ENV` | Enablement and provider environment. Defaults are `false` and `sandbox`. |
+| `AIRWALLEX_CLIENT_ID`, `AIRWALLEX_API_KEY` and `AIRWALLEX_WEBHOOK_SECRET` | Server credentials and the webhook signing secret for the same environment. |
+| `AIRWALLEX_RETURN_URL` | Explicit commerce URL ending in `/orders/payment-return`. Use HTTPS in production. Sandbox supports `http://localhost:3000/orders/payment-return` for local development. |
+| `AIRWALLEX_RECONCILIATION_SECRET` | Independent scheduler bearer secret of at least 32 characters. |
+| `AIRWALLEX_SANDBOX_API_BASE_URL` and `AIRWALLEX_PRODUCTION_API_BASE_URL` | Optional HTTPS API overrides. Defaults are `https://api.sandbox.airwallex.com` and `https://api.airwallex.com`. |
+| `AIRWALLEX_HTTP_TIMEOUT_MS` and `AIRWALLEX_WEBHOOK_TOLERANCE_SECONDS` | Defaults are 10000 milliseconds and 300 seconds. |
+
+Set the provider dashboard webhook to `https://<commerce-host>/api/payments/airwallex/webhook`.
+Keep the return and webhook URLs reachable while payments remain outstanding.
+Run `POST /api/payments/airwallex/reconcile` every minute while Airwallex is
+enabled, using `Authorization: Bearer <AIRWALLEX_RECONCILIATION_SECRET>`.
+Store the header in a restricted curl config readable by the scheduler and use
+a lock to avoid overlapping jobs. The handler processes a bounded batch per run.
+
+Airwallex quotes use BangBuy's cached rates. BDT remains the accounting currency.
+Configure `EXCHANGE_RATE_API_KEY` and schedule
+`POST /api/internal/exchange-rates/refresh` with `Authorization: Bearer <CRON_SECRET>`.
+The normal interval is six hours (`EXCHANGE_RATE_REFRESH_HOURS=6`). A failed
+refresh retains the last valid snapshot. Keep the scheduler secrets separate.
+
+Before a payment-related release, verify sandbox launch, cancel, failure, retry,
+delayed confirmation, webhook redelivery and reconciliation on an isolated
+deployment. Confirm that retries and duplicate updates settle the same order
+once. If moving origins, verify existing guest and signed-in returns and receipt
+access separately on both legacy hosts.
+
+## EmailJS templates
+
+The contact form saves submissions to **Admin → Messages**. Order notifications
+are queued after a new checkout is saved. Retrying the same checkout does not
+send a second order notification. An online order can still be awaiting payment
+when the store receives the email.
+
+Enable server-side API access in EmailJS and add `EMAILJS_SERVICE_ID`,
+`EMAILJS_PUBLIC_KEY` and `EMAILJS_PRIVATE_KEY` to the private server environment.
+Create the two templates below in the EmailJS HTML editor. For both templates,
+use `bangbuyit@gmail.com` as To Email, `BangBuy` as From Name and the service's
+default From Email. Leave Auto-Reply, Cc and Bcc blank.
+
+| Template | Subject | Settings |
+| --- | --- | --- |
+| [Contact](templates/emailjs/contact.html) | `BangBuy contact — {{title}}` | Set Reply-To to `{{email}}` and save the template ID as `EMAILJS_CONTACT_TEMPLATE_ID`. |
+| [New order](templates/emailjs/order.html) | `BangBuy order — {{order_number}}` | Leave Reply-To blank, enable **Do not save private data**, and save the template ID as `EMAILJS_ORDER_TEMPLATE_ID`. |
+
+Restart the application after updating these values. Provider failures leave the
+saved message or order available in the admin panel.
+
+---
+
 ## Other Useful Commands
 
 ```bash
 # Lint
 npm run lint
 
-# Type check
-npx tsc --noEmit
+# Type check and translation catalog validation
+npm run typecheck
+npm run i18n:validate
 
 # Production build
 npm run build
@@ -325,18 +404,9 @@ bangbuy/
 │   └── migrations/             # SQL migration history
 │
 ├── public/                     # Static assets (logos, images)
-├── docs/                       # Architecture documentation
+├── templates/                  # EmailJS HTML templates
 ├── proxy.ts                    # Catalog URL canonicalization proxy
 ├── next.config.ts              # Next.js configuration
 ├── tsconfig.json               # TypeScript configuration
-├── .env.example                # Environment variable template
 └── package.json                # Project dependencies and scripts
 ```
-
-
-npm run db:tunnel
-npx prisma migrate status
-npx prisma migrate deploy
-npx prisma generate
-
-npm run dev

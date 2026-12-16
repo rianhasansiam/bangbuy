@@ -1,10 +1,11 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 
 import { isAllowedOrigin } from "@/lib/auth/origin";
 import { getClientIp, rateLimit } from "@/lib/auth/rate-limit";
 import { created, jsonError, tooManyRequests } from "@/lib/api/response";
+import { sendContactEmail } from "@/lib/services/contact-email";
 import { createContactMessage } from "@/lib/services/contact.service";
 import { handleServiceError } from "@/lib/services/service-error";
 import { contactMessageSchema } from "@/lib/validations/contact.validation";
@@ -59,6 +60,7 @@ export async function POST(request: NextRequest) {
   try {
     const message = await createContactMessage(parsed.data);
     revalidateTag("admin-messages", "max");
+    after(() => sendContactEmail(message));
     return created(message);
   } catch (error) {
     return handleServiceError("contact.POST", error);

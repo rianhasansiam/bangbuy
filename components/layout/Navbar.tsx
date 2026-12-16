@@ -210,20 +210,6 @@ export default function Navbar({
             aria-label={t("homeLabel", { brand: siteConfig.name })}
             className="group flex min-w-0 shrink-0 items-center rounded-xl px-1 py-1.5 transition-transform duration-300 hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2"
           >
-            {/* Logo retained for future use.
-            <div className="w-[4.35rem] overflow-hidden rounded-lg bg-brand-black shadow-sm ring-1 ring-brand-black/10 transition-shadow duration-300 group-hover:shadow-md sm:w-[4.9rem]">
-              <Image
-                src="/logo/NavbarLogo1.png"
-                alt=""
-                width={2653}
-                height={1240}
-                sizes="(min-width: 640px) 70px, 68px"
-                loading="eager"
-                className=" h-auto w-full"
-              />
-            </div>
-            */}
-
             <div
               aria-hidden="true"
               className="flex min-w-0 select-none flex-col items-center"

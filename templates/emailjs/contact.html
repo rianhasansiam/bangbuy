@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>New BangBuy Contact Message</title>
+
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        background: #f1f5f9;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+
+      table {
+        border-collapse: collapse;
+      }
+
+      .container {
+        width: 100%;
+      }
+
+      @media (max-width: 600px) {
+        .outer-padding {
+          padding: 16px !important;
+        }
+
+        .content-padding {
+          padding: 20px !important;
+        }
+
+        .h1 {
+          font-size: 22px !important;
+        }
+
+        .btn {
+          display: block !important;
+          width: 100% !important;
+          text-align: center !important;
+          box-sizing: border-box !important;
+        }
+
+        .info-label {
+          width: 90px !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <table role="presentation" width="100%" bgcolor="#f1f5f9" class="container">
+      <tr>
+        <td align="center" class="outer-padding" style="padding: 32px 20px;">
+
+          <table
+            role="presentation"
+            width="600"
+            style="
+              width: 100%;
+              max-width: 600px;
+              background: #ffffff;
+              border-radius: 18px;
+              overflow: hidden;
+              border: 1px solid #e2e8f0;
+              box-shadow: 0 14px 35px rgba(15, 23, 42, 0.10);
+            "
+          >
+
+            <!-- Header -->
+            <tr>
+              <td
+                style="
+                  padding: 28px;
+                  background: #0f172a;
+                  color: #ffffff;
+                "
+              >
+                <div
+                  style="
+                    display: inline-block;
+                    padding: 6px 10px;
+                    background: #1e293b;
+                    border-radius: 999px;
+                    font-size: 12px;
+                    letter-spacing: 0.3px;
+                    color: #cbd5e1;
+                  "
+                >
+                  BangBuy Contact
+                </div>
+
+                <h1
+                  class="h1"
+                  style="
+                    margin: 14px 0 0;
+                    font-size: 26px;
+                    line-height: 1.25;
+                    font-weight: 700;
+                    color: #ffffff;
+                  "
+                >
+                  You received a new message
+                </h1>
+
+                <p
+                  style="
+                    margin: 8px 0 0;
+                    font-size: 14px;
+                    line-height: 1.6;
+                    color: #cbd5e1;
+                  "
+                >
+                  Someone submitted the contact form on BangBuy.
+                </p>
+              </td>
+            </tr>
+
+            <!-- Content -->
+            <tr>
+              <td class="content-padding" style="padding: 28px;">
+
+                <!-- Time Box -->
+                <table role="presentation" width="100%" style="margin-bottom: 20px;">
+                  <tr>
+                    <td
+                      style="
+                        padding: 12px 14px;
+                        background: #eff6ff;
+                        border: 1px solid #bfdbfe;
+                        border-radius: 12px;
+                        font-size: 13px;
+                        color: #1e3a8a;
+                      "
+                    >
+                      <strong>Received:</strong> {{visit_time}}
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Contact Details -->
+                <h2
+                  style="
+                    margin: 0 0 12px;
+                    font-size: 17px;
+                    color: #0f172a;
+                    font-weight: 700;
+                  "
+                >
+                  Contact Details
+                </h2>
+
+                <table
+                  role="presentation"
+                  width="100%"
+                  style="
+                    background: #f8fafc;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 14px;
+                    overflow: hidden;
+                    font-size: 14px;
+                    color: #334155;
+                  "
+                >
+                  <tr>
+                    <td
+                      class="info-label"
+                      style="
+                        padding: 14px 16px;
+                        width: 120px;
+                        color: #64748b;
+                        border-bottom: 1px solid #e2e8f0;
+                      "
+                    >
+                      Name
+                    </td>
+                    <td
+                      style="
+                        padding: 14px 16px;
+                        color: #0f172a;
+                        font-weight: 600;
+                        border-bottom: 1px solid #e2e8f0;
+                      "
+                    >
+                      {{from_name}}
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td
+                      class="info-label"
+                      style="
+                        padding: 14px 16px;
+                        color: #64748b;
+                        border-bottom: 1px solid #e2e8f0;
+                      "
+                    >
+                      Email
+                    </td>
+                    <td
+                      style="
+                        padding: 14px 16px;
+                        border-bottom: 1px solid #e2e8f0;
+                      "
+                    >
+                      <a
+                        href="mailto:{{user_email}}"
+                        style="
+                          color: #2563eb;
+                          text-decoration: none;
+                          font-weight: 600;
+                        "
+                      >
+                        {{user_email}}
+                      </a>
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td
+                      class="info-label"
+                      style="
+                        padding: 14px 16px;
+                        color: #64748b;
+                      "
+                    >
+                      Phone
+                    </td>
+                    <td
+                      style="
+                        padding: 14px 16px;
+                        color: #0f172a;
+                        font-weight: 600;
+                      "
+                    >
+                      {{phone}}
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Message -->
+                <h2
+                  style="
+                    margin: 24px 0 12px;
+                    font-size: 17px;
+                    color: #0f172a;
+                    font-weight: 700;
+                  "
+                >
+                  Message
+                </h2>
+
+                <div
+                  style="
+                    white-space: pre-wrap;
+                    background: #ffffff;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 14px;
+                    padding: 16px;
+                    color: #111827;
+                    font-size: 15px;
+                    line-height: 1.7;
+                  "
+                >{{message}}</div>
+
+                <!-- Button -->
+                <table role="presentation" width="100%" style="margin-top: 24px;">
+                  <tr>
+                    <td>
+                      <a
+                        class="btn"
+                        href="mailto:{{user_email}}?subject=Re%3A%20Your%20BangBuy%20message"
+                        style="
+                          display: inline-block;
+                          background: #2563eb;
+                          color: #ffffff;
+                          text-decoration: none;
+                          padding: 13px 20px;
+                          border-radius: 12px;
+                          font-size: 14px;
+                          font-weight: 700;
+                          letter-spacing: 0.2px;
+                        "
+                      >
+                        Reply to {{from_name}}
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+
+                <p
+                  style="
+                    margin: 18px 0 0;
+                    font-size: 12px;
+                    line-height: 1.6;
+                    color: #64748b;
+                  "
+                >
+                  Tip: Replying will open your email client with the sender’s email address already selected.
+                </p>
+
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td
+                style="
+                  padding: 18px 28px;
+                  font-size: 12px;
+                  line-height: 1.6;
+                  color: #64748b;
+                  background: #f8fafc;
+                  border-top: 1px solid #e2e8f0;
+                "
+              >
+                You received this email because someone submitted the contact form on BangBuy.
+              </td>
+            </tr>
+
+          </table>
+
+          <p
+            style="
+              margin: 18px 0 0;
+              font-size: 12px;
+              color: #94a3b8;
+            "
+          >
+            Automated BangBuy contact notification
+          </p>
+
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

@@ -211,5 +211,3 @@ export const APPROVED_FEATURE_ICONS = [
   "Box",
   "Boxes",
 ] as const;
-
-export type ApprovedFeatureIcon = (typeof APPROVED_FEATURE_ICONS)[number];

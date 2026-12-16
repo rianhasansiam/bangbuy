@@ -241,20 +241,5 @@ export const descriptionBlocksSchema = z
   .optional()
   .nullable();
 
-// ---------------------------------------------------------------------------
-// Exported inferred types (convenience re-exports for server code)
-// ---------------------------------------------------------------------------
-
-export type RichTextBlockInput = z.infer<typeof richTextBlockSchema>;
-export type FeatureGridBlockInput = z.infer<typeof featureGridBlockSchema>;
-export type ImageTextBlockInput = z.infer<typeof imageTextBlockSchema>;
-export type SpecificationTableBlockInput = z.infer<
-  typeof specificationTableBlockSchema
->;
-export type ProductDescriptionBlockInput = z.infer<
-  typeof productDescriptionBlockSchema
->;
-export type DescriptionBlocksInput = z.infer<typeof descriptionBlocksSchema>;
-
 /** Alias used by product.validation.ts to keep the name descriptive at the call site. */
 export const productDescriptionBlocksArraySchema = descriptionBlocksSchema;

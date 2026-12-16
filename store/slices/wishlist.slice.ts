@@ -40,14 +40,8 @@ const wishlistSlice = createSlice({
     removeWishlistItem(state, action: PayloadAction<string>) {
       state.items = state.items.filter((item) => item.id !== action.payload);
     },
-    clearWishlistItems(state) {
-      state.items = [];
-    },
     setWishlistMode(state, action: PayloadAction<WishlistMode>) {
       state.mode = action.payload;
-    },
-    setWishlistHydrated(state, action: PayloadAction<boolean>) {
-      state.isHydrated = action.payload;
     },
     setWishlistLoading(state, action: PayloadAction<boolean>) {
       state.isLoading = action.payload;

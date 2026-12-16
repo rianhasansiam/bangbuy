@@ -487,6 +487,7 @@ model Order {
   payments        PaymentTransaction[]
   promoCodeUsages PromoCodeUsage[]
   statusHistory   OrderStatusHistory[]
+  confirmationEmail OrderConfirmationEmail?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -497,6 +498,17 @@ model Order {
   @@index([status, createdAt])
   @@index([paymentStatus, createdAt])
   @@index([paymentMethod, paymentStatus, createdAt])
+}
+
+model OrderConfirmationEmail {
+  orderId       String    @id
+  order         Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime?
+  sentAt        DateTime?
+  lastFailure   String?
+
+  @@index([nextAttemptAt])
 }
 
 // A checkout contact record, never an authenticated account. Each successful

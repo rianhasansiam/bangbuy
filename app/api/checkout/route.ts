@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
@@ -17,6 +17,7 @@ import {
   placeOrder,
   reserveOrderForAirwallex,
 } from "@/lib/services/checkout.service";
+import { sendOrderPlacedEmail } from "@/lib/services/order-email";
 import { handleServiceError, ServiceError } from "@/lib/services/service-error";
 import { checkoutSchema } from "@/lib/validations/checkout.validation";
 import { airwallexConfig } from "@/lib/airwallex/config/airwallex.config";
@@ -81,12 +82,14 @@ export async function POST(request: NextRequest) {
     const customer = identity.customer;
     const currencyContext = await getCurrencyContextFromRequest(request);
     let result;
+    let idempotentReplay: boolean;
     if (parsed.data.paymentMethod === "SSLCOMMERZ") {
       result = await initiateSslCommerzCheckout(
         customer,
         parsed.data,
         currencyContext,
       );
+      idempotentReplay = result.idempotentReplay;
     } else if (parsed.data.paymentMethod === "AIRWALLEX") {
       if (!airwallexConfig.enabled) {
         throw new CheckoutError(
@@ -115,10 +118,15 @@ export async function POST(request: NextRequest) {
         summary: reserved.summary,
         promo: reserved.promo,
       };
+      idempotentReplay = reserved.idempotentReplay;
     } else {
-      result = await placeOrder(customer, parsed.data, currencyContext);
+      const { idempotentReplay: replay, ...placed } = await placeOrder(customer, parsed.data, currencyContext);
+      result = placed;
+      idempotentReplay = replay;
     }
-    committedOrderId = result.order.id;
+    const order = result.order;
+    committedOrderId = order.id;
+    if (!idempotentReplay) after(() => sendOrderPlacedEmail(order));
     // Order placement decrements stock and empties the cart. Bust the
     // cached surfaces that embed product/stock data. (The cart itself is
     // uncached and refetched fresh by the client.)

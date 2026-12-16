@@ -72,7 +72,6 @@ const report = {
   catalogCounts,
   sourceOnlyDocuments: [...sourceOnly],
   notificationAudit: "Application-owned status notification templates use local structured catalogs; delivery is a log sink unless configured separately.",
-  externalTemplateAudit: "Contact EmailJS email template is hosted externally and its template body is absent from the repository.",
   documentAudit: "Existing receipt/report PDFs retain their explicitly identified English document language; font embedding requires separate validated script support.",
   dynamicContentAudit: "Database product/category/brand/banner fields use stored allowlisted translations and source-language availability notices; private user fields stay intact.",
 };
