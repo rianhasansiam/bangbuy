@@ -1,7 +1,7 @@
 "use client";
+
+import { useEffect } from "react";
 import { useInterfaceTranslations } from "@/components/i18n/translate";
-
-
 import {
   Sheet,
   SheetContent,
@@ -18,7 +18,7 @@ type Props = {
   filters: CatalogFilterState;
   onChange: (next: CatalogFilterState) => void;
   onReset: () => void;
-  facets: CatalogFacets;
+  facets: CatalogFacets | null;
 };
 
 export default function MobileFilterDrawer({
@@ -30,18 +30,30 @@ export default function MobileFilterDrawer({
   facets,
 }: Props) {
   const i18n = useInterfaceTranslations("InterfaceProductsComponentsMobileFilterDrawer");
+  useEffect(() => {
+    if (!open) return;
+    // The overlay and focus trap outlive the hidden panel on a desktop resize.
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) onClose();
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, [open, onClose]);
+
   return (
     <Sheet open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
       <SheetContent
         side="left"
-        className="w-[88%] max-w-sm bg-brand-light-bg p-0 lg:hidden"
+        aria-describedby={undefined}
+        className="w-[88%] max-w-sm gap-0 bg-brand-light-bg p-0 lg:hidden"
       >
         <SheetHeader className="bg-brand-black px-4 py-3 text-brand-white">
           <SheetTitle className="text-base font-bold text-brand-white">
             {i18n("Product filters")}</SheetTitle>
         </SheetHeader>
 
-        <div className="h-[calc(100%-3.25rem)] overflow-y-auto p-3">
+        <div className="min-h-0 flex-1 overflow-y-auto p-3">
           <FilterSidebar
             className="static max-h-none"
             filters={filters}

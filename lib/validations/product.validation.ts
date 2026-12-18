@@ -7,6 +7,7 @@ import {
   PRODUCT_COLOR_VALIDATION_MESSAGE,
 } from "@/lib/catalog/product-color";
 import { deriveVariantKey } from "@/lib/catalog/variant-options";
+import { catalogQueryText } from "@/lib/validations/catalog-discovery.validation";
 import { productDescriptionBlocksArraySchema } from "@/lib/validations/product-description-blocks.validation";
 
 /**
@@ -399,22 +400,19 @@ export const productQuerySchema = z
   .object({
     page: z.coerce.number().int().min(1).max(10_000).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(20),
-    search: z.string().trim().min(1).max(150).optional(),
-    categoryId: z.string().trim().min(1).optional(),
-    categoryPath: z
-      .string()
-      .trim()
-      .min(1)
-      .max(1000)
+    search: catalogQueryText.max(150).optional(),
+    categoryId: catalogQueryText.optional(),
+    categoryPath: catalogQueryText
+      .max(8192)
       .refine(
         (value) => !value.startsWith("/") && !value.endsWith("/") && !value.includes("//"),
         "Category path must be canonical without leading or trailing slashes.",
       )
       .optional(),
-    brandId: z.string().trim().min(1).optional(),
-    brandSlug: z.string().trim().min(1).max(160).optional(),
-    manufacturerId: z.string().trim().min(1).optional(),
-    manufacturerSlug: z.string().trim().min(1).max(160).optional(),
+    brandId: catalogQueryText.optional(),
+    brandSlug: catalogQueryText.max(160).optional(),
+    manufacturerId: catalogQueryText.optional(),
+    manufacturerSlug: catalogQueryText.max(160).optional(),
     status: z.enum(PRODUCT_STATUS).optional(),
     stock: z.enum(["in-stock", "out-of-stock"]).optional(),
     minRating: z.coerce.number().min(0).max(5).optional(),

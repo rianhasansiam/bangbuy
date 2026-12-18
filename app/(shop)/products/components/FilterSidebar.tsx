@@ -1,20 +1,16 @@
 "use client";
-import { useInterfaceTranslations } from "@/components/i18n/translate";
-
-
 import { RotateCcw, Star } from "lucide-react";
 import { useId, useState } from "react";
 
+import { useInterfaceTranslations } from "@/components/i18n/translate";
 import type {
   CatalogCategoryFacet,
   CatalogFacets,
 } from "@/features/products/api";
 import { cn } from "@/lib/utils";
 import { useCurrency } from "@/components/currency/CurrencyProvider";
-import {
-  priceFromBDT,
-  priceToBDT,
-} from "@/lib/currency/pricing.service";
+import { MAX_FILTER_PRICE_BDT, priceFilterBoundBDT } from "@/lib/catalog/products-page-query";
+import { priceFromBDT } from "@/lib/currency/pricing.service";
 
 export type CatalogFilterState = {
   categoryPath: string;
@@ -30,7 +26,7 @@ type Props = {
   filters: CatalogFilterState;
   onChange: (next: CatalogFilterState) => void;
   onReset: () => void;
-  facets: CatalogFacets;
+  facets: CatalogFacets | null;
   className?: string;
 };
 
@@ -57,7 +53,7 @@ export default function FilterSidebar({
   const controlId = useId();
   const brandFilterId = `${controlId}-brand-filter`;
   const manufacturerFilterId = `${controlId}-manufacturer-filter`;
-  const categories = flattenCategories(facets.categories);
+  const categories = flattenCategories(facets?.categories ?? []);
 
   const update = <K extends keyof CatalogFilterState>(
     key: K,
@@ -72,7 +68,7 @@ export default function FilterSidebar({
     <aside
       aria-label={i18n("Product filters")}
       className={cn(
-        "sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto rounded-2xl border border-brand-border bg-white p-5 shadow-sm",
+        "max-h-[calc(100vh-7rem)] overflow-y-auto rounded-2xl border border-brand-border bg-white p-5 shadow-sm",
         className,
       )}
     >
@@ -87,35 +83,37 @@ export default function FilterSidebar({
           {i18n("Reset")}</button>
       </div>
 
-      <FilterGroup title={i18n("Category")}>
-        <div className="max-h-64 space-y-1 overflow-y-auto pe-1">
-          <FilterChoice
-            active={!filters.categoryPath}
-            label={i18n("All categories")}
-            count={facets.categories.reduce(
-              (total, category) => total + category.totalProductCount,
-              0,
-            )}
-            onClick={() => update("categoryPath", "")}
-          />
-          {categories.map((category) => (
+      {facets && categories.length > 0 && (
+        <FilterGroup title={i18n("Category")}>
+          <div className="max-h-64 space-y-1 overflow-y-auto pe-1">
             <FilterChoice
-              key={category.id}
-              active={filters.categoryPath === category.path}
-              label={category.name}
-              count={category.totalProductCount}
-              onClick={() => update("categoryPath", category.path)}
-              style={{ paddingLeft: `${8 + Math.min(category.displayDepth, 4) * 14}px` }}
+              active={!filters.categoryPath}
+              label={i18n("All categories")}
+              count={facets.categories.reduce(
+                (total, category) => total + category.totalProductCount,
+                0,
+              )}
+              onClick={() => update("categoryPath", "")}
             />
-          ))}
-        </div>
-      </FilterGroup>
+            {categories.map((category) => (
+              <FilterChoice
+                key={category.id}
+                active={filters.categoryPath === category.path}
+                label={category.name}
+                count={category.totalProductCount}
+                onClick={() => update("categoryPath", category.path)}
+                style={{ paddingInlineStart: `${8 + Math.min(category.displayDepth, 4) * 14}px` }}
+              />
+            ))}
+          </div>
+        </FilterGroup>
+      )}
 
       <FilterGroup title={i18n("Price range")}>
         <PriceFilter
-          key={`${filters.minPrice ?? ""}:${filters.maxPrice ?? ""}:${facets.priceBounds.min}:${facets.priceBounds.max}`}
+          key={`${filters.minPrice ?? ""}:${filters.maxPrice ?? ""}`}
           filters={filters}
-          bounds={facets.priceBounds}
+          bounds={facets?.priceBounds}
           onApply={(minPrice, maxPrice) =>
             onChange({ ...filters, minPrice, maxPrice })
           }
@@ -124,12 +122,13 @@ export default function FilterSidebar({
 
       <FilterGroup title={i18n("Customer rating")}>
         <div className="space-y-1">
-          {[4, 3, 2, 1].map((rating) => (
+          {[5, 4, 3, 2, 1].map((rating) => (
             <button
               key={rating}
               type="button"
               onClick={() => setMinRating(rating)}
               aria-pressed={filters.minRating === rating}
+              aria-label={i18n("{value0} stars and up", { value0: rating })}
               className={cn(
                 "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors",
                 filters.minRating === rating
@@ -137,7 +136,7 @@ export default function FilterSidebar({
                   : "text-gray-700 hover:bg-gray-50",
               )}
             >
-              <span className="flex" aria-label={i18n("{value0} stars and up", { value0: rating })}>
+              <span className="flex">
                 {Array.from({ length: 5 }).map((_, index) => (
                   <Star
                     key={index}
@@ -157,7 +156,7 @@ export default function FilterSidebar({
         </div>
       </FilterGroup>
 
-      {facets.brands.length > 0 && (
+      {facets && facets.brands.length > 0 && (
         <FilterGroup title={i18n("Brand")}>
           <label className="sr-only" htmlFor={brandFilterId}>
             {i18n("Brand")}</label>
@@ -168,6 +167,9 @@ export default function FilterSidebar({
             className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-800 outline-none focus:border-brand-red focus:ring-2 focus:ring-brand-red/20"
           >
             <option value="">{i18n("All brands")}</option>
+            {filters.brandSlug && !facets.brands.some((brand) => brand.slug === filters.brandSlug) && (
+              <option value={filters.brandSlug}>{filters.brandSlug}</option>
+            )}
             {facets.brands.map((brand) => (
               <option key={brand.id} value={brand.slug}>
                 {brand.name} ({brand.productCount})
@@ -177,7 +179,7 @@ export default function FilterSidebar({
         </FilterGroup>
       )}
 
-      {facets.manufacturers.length > 0 && (
+      {facets && facets.manufacturers.length > 0 && (
         <FilterGroup title={i18n("Manufacturer")}>
           <label className="sr-only" htmlFor={manufacturerFilterId}>
             {i18n("Manufacturer")}</label>
@@ -188,6 +190,9 @@ export default function FilterSidebar({
             className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-800 outline-none focus:border-brand-red focus:ring-2 focus:ring-brand-red/20"
           >
             <option value="">{i18n("All manufacturers")}</option>
+            {filters.manufacturerSlug && !facets.manufacturers.some((item) => item.slug === filters.manufacturerSlug) && (
+              <option value={filters.manufacturerSlug}>{filters.manufacturerSlug}</option>
+            )}
             {facets.manufacturers.map((manufacturer) => (
               <option key={manufacturer.id} value={manufacturer.slug}>
                 {manufacturer.name} ({manufacturer.productCount})
@@ -202,19 +207,19 @@ export default function FilterSidebar({
           <FilterChoice
             active={!filters.stock}
             label={i18n("Any availability")}
-            count={facets.availability.inStock + facets.availability.outOfStock}
+            count={facets ? facets.availability.inStock + facets.availability.outOfStock : undefined}
             onClick={() => update("stock", "")}
           />
           <FilterChoice
             active={filters.stock === "in-stock"}
             label={i18n("In stock")}
-            count={facets.availability.inStock}
+            count={facets?.availability.inStock}
             onClick={() => update("stock", "in-stock")}
           />
           <FilterChoice
             active={filters.stock === "out-of-stock"}
             label={i18n("Out of stock")}
-            count={facets.availability.outOfStock}
+            count={facets?.availability.outOfStock}
             onClick={() => update("stock", "out-of-stock")}
           />
         </div>
@@ -232,11 +237,10 @@ function FilterChoice({
 }: {
   active: boolean;
   label: string;
-  count: number;
+  count?: number;
   onClick: () => void;
   style?: React.CSSProperties;
 }) {
-  const i18n = useInterfaceTranslations("InterfaceProductsComponentsFilterSidebar");
   return (
     <button
       type="button"
@@ -250,8 +254,8 @@ function FilterChoice({
           : "text-gray-700 hover:bg-gray-50 hover:text-brand-red",
       )}
     >
-      <span className="min-w-0 truncate">{i18n(label)}</span>
-      <span className="shrink-0 text-[11px] text-gray-400">{count}</span>
+      <span className="min-w-0 truncate">{label}</span>
+      {count != null && <span className="shrink-0 text-[11px] text-gray-400">{count}</span>}
     </button>
   );
 }
@@ -262,7 +266,7 @@ function PriceFilter({
   onApply,
 }: {
   filters: CatalogFilterState;
-  bounds: { min: number; max: number };
+  bounds?: { min: number; max: number };
   onApply: (minPrice: number | null, maxPrice: number | null) => void;
 }) {
   const i18n = useInterfaceTranslations("InterfaceProductsComponentsFilterSidebar");
@@ -275,37 +279,17 @@ function PriceFilter({
   const [max, setMax] = useState(
     filters.maxPrice == null ? "" : display(filters.maxPrice).toString(),
   );
-  const displayBounds = {
-    min: display(bounds.min),
-    max: display(bounds.max),
-  };
+  const inputLimit = display(MAX_FILTER_PRICE_BDT);
 
   return (
     <form
       className="space-y-2"
       onSubmit={(event) => {
         event.preventDefault();
-        const parsedMin = min.trim() === "" ? null : Math.max(0, Number(min));
-        const parsedMax = max.trim() === "" ? null : Math.max(0, Number(max));
-        const validMin =
-          parsedMin != null && Number.isFinite(parsedMin) ? parsedMin : null;
-        const validMax =
-          parsedMax != null && Number.isFinite(parsedMax) ? parsedMax : null;
-        const canonicalMin =
-          validMin == null
-            ? null
-            : priceToBDT({ amount: validMin, context: currencyContext });
-        const canonicalMax =
-          validMax == null
-            ? null
-            : priceToBDT({ amount: validMax, context: currencyContext });
+        const reversed = min && max && Number(min) > Number(max);
         onApply(
-          canonicalMin != null && canonicalMax != null
-            ? Math.min(canonicalMin, canonicalMax)
-            : canonicalMin,
-          canonicalMin != null && canonicalMax != null
-            ? Math.max(canonicalMin, canonicalMax)
-            : canonicalMax,
+          priceFilterBoundBDT(reversed ? max : min, "min", filters.minPrice, currencyContext),
+          priceFilterBoundBDT(reversed ? min : max, "max", filters.maxPrice, currencyContext),
         );
       }}
     >
@@ -316,10 +300,11 @@ function PriceFilter({
             inputMode="decimal"
             type="number"
             min={0}
-            max={displayBounds.max || undefined}
+            max={inputLimit}
+            step="0.01"
             value={min}
             onChange={(event) => setMin(event.target.value)}
-            placeholder={String(displayBounds.min)}
+            placeholder={bounds ? String(display(bounds.min)) : undefined}
             className="mt-1 h-9 w-full rounded-lg border border-gray-200 px-2 text-sm text-gray-800 outline-none focus:border-brand-red"
           />
         </label>
@@ -329,10 +314,11 @@ function PriceFilter({
             inputMode="decimal"
             type="number"
             min={0}
-            max={displayBounds.max || undefined}
+            max={inputLimit}
+            step="0.01"
             value={max}
             onChange={(event) => setMax(event.target.value)}
-            placeholder={String(displayBounds.max)}
+            placeholder={bounds ? String(display(bounds.max)) : undefined}
             className="mt-1 h-9 w-full rounded-lg border border-gray-200 px-2 text-sm text-gray-800 outline-none focus:border-brand-red"
           />
         </label>
@@ -355,11 +341,10 @@ function FilterGroup({
   children: React.ReactNode;
   last?: boolean;
 }) {
-  const i18n = useInterfaceTranslations("InterfaceProductsComponentsFilterSidebar");
   return (
     <section className={`py-4 ${last ? "" : "border-b border-gray-100"}`}>
       <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-900">
-        {i18n(title)}
+        {title}
       </h3>
       {children}
     </section>

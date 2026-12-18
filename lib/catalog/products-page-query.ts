@@ -1,7 +1,12 @@
+import { BASE_CURRENCY, type CurrencyContext } from "@/lib/currency/config";
+import { roundDecimalHalfUp } from "@/lib/currency/decimal";
+import { priceFromBDT, priceToBDT } from "@/lib/currency/pricing.service";
 import type { ProductQueryInput } from "@/lib/validations/product.validation";
 
 export const PRODUCTS_PAGE_SIZE = 12;
 export const MAX_PRODUCTS_PAGE = 10_000;
+/** One cent above the largest Decimal(12,2) price in the catalog. */
+export const MAX_FILTER_PRICE_BDT = 10_000_000_000;
 
 const SORT_OPTIONS = new Set<ProductQueryInput["sort"]>([
   "popular",
@@ -45,6 +50,7 @@ function positiveInteger(
   fallback: number,
   max = Number.MAX_SAFE_INTEGER,
 ): number {
+  if (!input || !/^[1-9]\d*$/.test(input)) return fallback;
   const parsed = Number(input);
   return Number.isSafeInteger(parsed) && parsed > 0 && parsed <= max
     ? parsed
@@ -52,9 +58,47 @@ function positiveInteger(
 }
 
 function optionalNonNegative(input: string | null): number | null {
-  if (input == null || input.trim() === "") return null;
+  if (input == null || !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(input.trim())) return null;
   const parsed = Number(input);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  return parsed >= 0 && parsed <= Number.MAX_SAFE_INTEGER ? parsed : null;
+}
+
+function optionalPrice(input: string | null): number | null {
+  const amount = optionalNonNegative(input);
+  if (amount == null || amount > MAX_FILTER_PRICE_BDT) return null;
+  return roundDecimalHalfUp(amount, 2);
+}
+
+/** Translate an inclusive display-price filter into a catalog price boundary. */
+export function priceFilterBoundBDT(
+  value: string,
+  boundary: "min" | "max",
+  previous: number | null,
+  context: CurrencyContext,
+): number | null {
+  if (!value.trim()) return null;
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0) return null;
+  if (context.currency === BASE_CURRENCY) return optionalPrice(String(amount));
+
+  const display = (baseAmount: number) => priceFromBDT({ baseAmount, context }).amount;
+  if (previous != null && amount === display(previous)) return previous;
+
+  // Several BDT prices can round to the same displayed cent. HALF_UP includes
+  // the lower half-cent and excludes the upper one. Correct any rounding back
+  // across that edge when converting to the nearest BDT cent.
+  const lower = boundary === "min";
+  const edge = Math.max(0, Math.round(amount * 100) * 10 + (lower ? -5 : 5)) / 1000;
+  const rounded = priceToBDT({ amount: edge, context });
+  let cents = Math.round(rounded * 100);
+  if (lower && display(rounded) < amount) cents++;
+  if (!lower && display(rounded) > amount) cents--;
+  return Math.min(MAX_FILTER_PRICE_BDT, cents / 100);
+}
+
+function textParam(source: SearchParamSource, key: string, limit: number) {
+  // PostgreSQL text parameters cannot contain NUL characters.
+  return (value(source, key) ?? "").replaceAll("\0", "").trim().slice(0, limit);
 }
 
 export function parseProductsPageQuery(source: SearchParamSource): ProductsPageQuery {
@@ -67,20 +111,22 @@ export function parseProductsPageQuery(source: SearchParamSource): ProductsPageQ
   const pageSize = [12, 24, 48].includes(requestedPageSize)
     ? requestedPageSize
     : PRODUCTS_PAGE_SIZE;
-  const parsedMinPrice = optionalNonNegative(value(source, "minPrice"));
-  const parsedMaxPrice = optionalNonNegative(value(source, "maxPrice"));
+  const parsedMinPrice = optionalPrice(value(source, "minPrice"));
+  const parsedMaxPrice = optionalPrice(value(source, "maxPrice"));
   const hasContradictoryPriceRange =
     parsedMinPrice != null &&
     parsedMaxPrice != null &&
     parsedMinPrice > parsedMaxPrice;
 
   return {
-    search: (value(source, "search") ?? "").trim().slice(0, 150),
-    categoryPath: (value(source, "categoryPath") ?? "").trim().slice(0, 1000),
-    brandSlug: (value(source, "brandSlug") ?? "").trim().slice(0, 160),
-    manufacturerSlug: (value(source, "manufacturerSlug") ?? "")
-      .trim()
-      .slice(0, 160),
+    search: textParam(source, "search", 150),
+    categoryPath: (textParam(source, "categoryPath", 8192) || textParam(source, "category", 8192))
+      .toLowerCase()
+      .split("/")
+      .filter(Boolean)
+      .join("/"),
+    brandSlug: textParam(source, "brandSlug", 160).toLowerCase(),
+    manufacturerSlug: textParam(source, "manufacturerSlug", 160).toLowerCase(),
     minPrice: hasContradictoryPriceRange ? null : parsedMinPrice,
     maxPrice: hasContradictoryPriceRange ? null : parsedMaxPrice,
     stock:
@@ -92,6 +138,19 @@ export function parseProductsPageQuery(source: SearchParamSource): ProductsPageQ
     page: positiveInteger(value(source, "page"), 1, MAX_PRODUCTS_PAGE),
     pageSize,
   };
+}
+
+export function countProductFilters(query: ProductsPageQuery) {
+  return [
+    query.search,
+    query.categoryPath,
+    query.brandSlug,
+    query.manufacturerSlug,
+    query.minPrice,
+    query.maxPrice,
+    query.stock,
+    query.minRating || null,
+  ].filter((filter) => filter !== "" && filter != null).length;
 }
 
 export function toProductQueryInput(query: ProductsPageQuery): ProductQueryInput {
@@ -110,23 +169,10 @@ export function toProductQueryInput(query: ProductsPageQuery): ProductQueryInput
   };
 }
 
-const CONTROLLED_KEYS = new Set([
-  "page",
-  "pageSize",
-  "search",
-  "categoryPath",
-  "brandSlug",
-  "manufacturerSlug",
-  "minPrice",
-  "maxPrice",
-  "stock",
-  "minRating",
-  "sort",
-]);
-
 const FILTER_KEYS = new Set([
   "pageSize",
   "search",
+  "category",
   "categoryPath",
   "brandSlug",
   "manufacturerSlug",
@@ -141,7 +187,7 @@ export function productsPageIndexingPolicy(
   source: Record<string, string | string[] | undefined>,
 ): { index: boolean; canonicalPath: string; hasUncontrolledParams: boolean } {
   const keys = Object.keys(source).filter((key) => value(source, key) != null);
-  const hasUnknown = keys.some((key) => !CONTROLLED_KEYS.has(key));
+  const hasUnknown = keys.some((key) => key !== "page" && !FILTER_KEYS.has(key));
   const hasFilter = keys.some((key) => FILTER_KEYS.has(key));
   const pageValue = value(source, "page");
   const page = positiveInteger(pageValue, 1, MAX_PRODUCTS_PAGE);
@@ -167,6 +213,29 @@ export function productsPageIndexingPolicy(
   };
 }
 
+/** Keep tracking parameters and display preferences when changing catalog controls. */
+export function productsPagePath(
+  source: URLSearchParams,
+  updates: Record<string, string | number | null>,
+): string {
+  const params = new URLSearchParams(source);
+  if ("categoryPath" in updates) params.delete("category");
+  for (const [key, value] of Object.entries(updates)) {
+    if (
+      value == null ||
+      value === "" ||
+      (key === "minRating" && value === 0) ||
+      (key === "page" && value === 1)
+    ) {
+      params.delete(key);
+    } else {
+      params.set(key, String(value));
+    }
+  }
+  const query = params.toString();
+  return query ? `/products?${query}` : "/products";
+}
+
 /** Preserve active controls while replacing an out-of-range page value. */
 export function productsPagePathForActualPage(
   source: Record<string, string | string[] | undefined>,
@@ -175,10 +244,7 @@ export function productsPagePathForActualPage(
   const params = new URLSearchParams();
   for (const [key, raw] of Object.entries(source)) {
     if (key === "page" || raw == null) continue;
-    const first = Array.isArray(raw) ? raw[0] : raw;
-    if (first != null) params.set(key, first);
+    for (const item of Array.isArray(raw) ? raw : [raw]) params.append(key, item);
   }
-  if (page > 1) params.set("page", String(page));
-  const query = params.toString();
-  return query ? `/products?${query}` : "/products";
+  return productsPagePath(params, { page });
 }

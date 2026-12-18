@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 import { cache, Suspense } from "react";
 
 import { ProductGridSkeleton } from "@/components/ui/loading";
-import type { CatalogFacets } from "@/features/products/api";
 import {
+  countProductFilters,
   parseProductsPageQuery,
   productsPagePathForActualPage,
   productsPageIndexingPolicy,
@@ -26,14 +26,6 @@ export const dynamic = "force-dynamic";
 type SearchParams = Record<string, string | string[] | undefined>;
 type Props = { searchParams: Promise<SearchParams> };
 
-const EMPTY_FACETS: CatalogFacets = {
-  categories: [],
-  brands: [],
-  manufacturers: [],
-  priceBounds: { min: 0, max: 0 },
-  availability: { inStock: 0, outOfStock: 0 },
-};
-
 const getProductsPageDataByKey = cache(async (queryKey: string) =>
   getPublicCatalogPage(JSON.parse(queryKey)),
 );
@@ -53,7 +45,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const policy = productsPageIndexingPolicy(raw);
   const title = query.search
     ? translate("searchTitle", { search: query.search })
-    : policy.hasUncontrolledParams
+    : countProductFilters(query) > 0
       ? translate("filteredProducts")
       : query.page > 1
         ? translate("productsPageTitle", { page: query.page })
@@ -82,7 +74,7 @@ export default async function ProductsPage({ searchParams }: Props) {
     getProductsPageDataByKey(productsPageDataKey(initialQuery)),
     getPublicCatalogFacets().catch((error: unknown) => {
       console.error("products page: failed to load facets", error);
-      return EMPTY_FACETS;
+      return null;
     }),
   ]);
   if (meta.page !== initialQuery.page) {
@@ -99,10 +91,9 @@ export default async function ProductsPage({ searchParams }: Props) {
       }
     >
       <ProductsExplorer
-        key={productsPageDataKey(initialQuery)}
-        initialProducts={initialProducts}
-        initialMeta={meta}
-        initialFacets={facets}
+        products={initialProducts}
+        meta={meta}
+        facets={facets}
       />
     </Suspense>
   );

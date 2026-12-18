@@ -1,7 +1,7 @@
 
 import { useInterfaceTranslations } from "@/components/i18n/translate";
 import React from 'react'
-import Image from 'next/image'
+import CatalogImage from '@/components/ui/CatalogImage'
 import Link from "@/lib/i18n/navigation"
 import CurrencyAmount from '@/components/currency/CurrencyAmount'
 
@@ -50,7 +50,7 @@ const RecentProducts: React.FC<RecentProductsProps> = ({
               className="relative w-16 h-16 rounded-lg overflow-hidden bg-gray-100 shrink-0"
               style={{ position: "relative" }}
             >
-              <Image
+              <CatalogImage
                 src={product.image}
                 alt={product.name}
                 fill

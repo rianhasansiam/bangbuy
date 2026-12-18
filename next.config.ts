@@ -25,7 +25,48 @@ function uploadRemotePattern():
   }
 }
 
+const uploadPattern = uploadRemotePattern();
+const remotePatterns = [
+  {
+    protocol: "https",
+    hostname: "lh3.googleusercontent.com",
+    port: "",
+    pathname: "/a/**",
+  },
+  {
+    protocol: "https",
+    hostname: "placehold.co",
+    port: "",
+    pathname: "/**",
+  },
+  {
+    protocol: "https",
+    hostname: "picsum.photos",
+    port: "",
+    pathname: "/seed/**",
+  },
+  // Legacy ImgBB images — must remain for existing database records
+  {
+    protocol: "https",
+    hostname: "i.ibb.co",
+    port: "",
+    pathname: "/**",
+  },
+  {
+    protocol: "https",
+    hostname: "images.unsplash.com",
+    port: "",
+    pathname: "/photo-1542838132-92c53300491e",
+  },
+  // Existing catalog records can reference uploads on the public storefront.
+  { protocol: "https", hostname: "bangbuy.net", port: "", pathname: "/uploads/**", search: "" },
+  // VPS-hosted uploads — added dynamically from UPLOAD_PUBLIC_URL
+  ...(uploadPattern ? [uploadPattern] : []),
+] satisfies NonNullable<NextConfig["images"]>["remotePatterns"];
+
 const nextConfig: NextConfig = {
+  // Reuse the public allowlist before rendering untrusted catalog image URLs.
+  env: { CATALOG_IMAGE_PATTERNS: JSON.stringify(remotePatterns) },
   // Preserve the original host when producing redirects on loopback deployments.
   skipProxyUrlNormalize: true,
   turbopack: {
@@ -46,7 +87,7 @@ const nextConfig: NextConfig = {
             },
           ],
           // Legacy ImgBB images: reuse the storefront's resized cache in dev.
-          destination: "http://localhost:3000/_next/image",
+          destination: "https://bangbuy.net/_next/image",
         },
       ],
       afterFiles: [],
@@ -54,43 +95,7 @@ const nextConfig: NextConfig = {
     };
   },
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "lh3.googleusercontent.com",
-        port: "",
-        pathname: "/a/**",
-      },
-      {
-        protocol: "https",
-        hostname: "placehold.co",
-        port: "",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "picsum.photos",
-        port: "",
-        pathname: "/seed/**",
-      },
-      // Legacy ImgBB images — must remain for existing database records
-      {
-        protocol: "https",
-        hostname: "i.ibb.co",
-        port: "",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
-        port: "",
-        pathname: "/photo-1542838132-92c53300491e",
-      },
-      // Existing catalog records can reference uploads on the public storefront.
-      new URL("https://bangbuy.net/uploads/**"),
-      // VPS-hosted uploads — added dynamically from UPLOAD_PUBLIC_URL
-      ...(uploadRemotePattern() ? [uploadRemotePattern()!] : []),
-    ],
+    remotePatterns,
   },
 };
 

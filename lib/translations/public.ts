@@ -28,7 +28,19 @@ export async function localizeCategorySnapshots<T extends {id:string}>(items:T[]
   walk(items as Row[]);
   const originals=new Map<string,Row>();for(const category of flat)originals.set(category.id,{...originals.get(category.id),...category});
   const localized=await localizePublicCollection("category",[...originals.values()],locale);const byId=new Map(localized.map(row=>[row.id,row]));
-  const build=(nodes:Row[]):Row[]=>nodes.map(node=>({...node,...byId.get(node.id),...(Array.isArray(node.children)?{children:build(node.children as Row[])}:{}),...(Array.isArray(node.breadcrumb)?{breadcrumb:(node.breadcrumb as Row[]).map(crumb=>({...crumb,...byId.get(crumb.id)}))}:{})}));
+  // Copy the translated label only. A full ancestor can include its entire
+  // subtree, which must not be embedded again in every descendant breadcrumb.
+  const build = (nodes: Row[]): Row[] => nodes.map((node) => ({
+    ...node,
+    ...byId.get(node.id),
+    ...(Array.isArray(node.children) ? { children: build(node.children as Row[]) } : {}),
+    ...(Array.isArray(node.breadcrumb) ? {
+      breadcrumb: (node.breadcrumb as Row[]).map((crumb) => ({
+        ...crumb,
+        name: byId.get(crumb.id)?.name ?? crumb.name,
+      })),
+    } : {}),
+  }));
   const output=build(items as Row[]);
   const products=output.flatMap(row=>Array.isArray(row.products)?row.products as Row[]:[]);
   const translatedProducts=await localizeProductSnapshots(products,locale);const productsById=new Map(translatedProducts.map(row=>[row.id,row]));

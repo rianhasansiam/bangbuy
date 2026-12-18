@@ -343,6 +343,10 @@
     "Browse products": "browseProducts"
   },
   "InterfaceComponentsCarouselBanner": {
+    "Previous": "previous",
+    "Next": "next",
+    "Pause slideshow": "pauseSlideshow",
+    "Play slideshow": "playSlideshow",
     "Shop Now": "shopNow",
     "View Offers": "viewOffers"
   },
@@ -695,8 +699,10 @@
     "List view": "listView"
   },
   "InterfaceProductsComponentsProductsExplorer": {
+    "Previous": "previous",
+    "Next": "next",
     "All products": "allProducts",
-    "Browse the catalog with live availability and verified customer ratings.": "browseTheCatalogWithLiveAvailabilityAndVerified",
+    "Filter products by category, price, rating, and availability.": "filterProductsByCategoryPriceRatingAndAvailability",
     "Loading products": "loadingProducts",
     "Loading more products…": "loadingMoreProducts",
     "Try again": "tryAgain",
@@ -1237,6 +1243,7 @@
     "Please also review our other customer policies.": "pleaseAlsoReviewOurOtherCustomerPolicies"
   },
   "InterfaceProductProductCard": {
+    "Out of stock": "outOfStock",
     "Removed from wishlist": "removedFromWishlist",
     "Added to wishlist": "addedToWishlist",
     "Added to cart": "addedToCart",

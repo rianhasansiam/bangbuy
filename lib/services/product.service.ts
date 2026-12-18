@@ -19,6 +19,11 @@ import {
   releaseCatalogRedirectSources,
   type CatalogRedirectDto,
 } from "@/lib/services/catalog-redirect.service";
+import {
+  escapeCatalogSearch,
+  getCatalogSearchCategories,
+  productSearchWhere,
+} from "@/lib/services/catalog-discovery.service";
 import { ServiceError } from "@/lib/services/service-error";
 import {
   getCategoryBreadcrumbsByIds,
@@ -85,7 +90,7 @@ const productInclude = {
       status: true,
     },
   },
-  images: { orderBy: { position: "asc" } },
+  images: { orderBy: [{ position: "asc" }, { id: "asc" }] },
   variants: { orderBy: { createdAt: "asc" } },
   reviews: { select: { rating: true } },
 } satisfies Prisma.ProductInclude;
@@ -285,10 +290,9 @@ async function withBreadcrumbs(
 async function resolveCategoryIds(
   query: ProductQueryInput,
   publicOnly: boolean,
+  visibleIds?: string[],
 ): Promise<string[] | undefined> {
-  let selected: Set<string> | undefined = publicOnly
-    ? new Set(await getEffectiveActiveCategoryIds())
-    : undefined;
+  let selected = visibleIds ? new Set(visibleIds) : undefined;
 
   const identifiers = [
     ...(query.categoryId ? [{ id: query.categoryId } as const] : []),
@@ -307,7 +311,9 @@ async function resolveCategoryIds(
       : subtree;
   }
 
-  return selected ? [...selected] : undefined;
+  // A subtree lookup already checks the entire ancestry for public queries.
+  if (selected) return [...selected];
+  return publicOnly ? getEffectiveActiveCategoryIds() : undefined;
 }
 
 function priceWhere(query: ProductQueryInput): Prisma.ProductWhereInput | null {
@@ -318,8 +324,14 @@ function priceWhere(query: ProductQueryInput): Prisma.ProductWhereInput | null {
   };
   return {
     OR: [
-      { discountPrice: { not: null, ...range } },
-      { discountPrice: null, salePrice: range },
+      { discountPrice: { lt: prisma.product.fields.salePrice, ...range } },
+      {
+        OR: [
+          { discountPrice: null },
+          { discountPrice: { gte: prisma.product.fields.salePrice } },
+        ],
+        salePrice: range,
+      },
     ],
   };
 }
@@ -328,41 +340,12 @@ function buildWhere(
   query: ProductQueryInput,
   categoryIds: string[] | undefined,
   publicOnly: boolean,
+  matchingCategoryIds: string[],
 ): Prisma.ProductWhereInput {
   const and: Prisma.ProductWhereInput[] = [];
 
   if (query.search) {
-    and.push({
-      OR: [
-        { name: { contains: query.search, mode: "insensitive" } },
-        { productCode: { contains: query.search, mode: "insensitive" } },
-        { modelNumber: { contains: query.search, mode: "insensitive" } },
-        { series: { contains: query.search, mode: "insensitive" } },
-        { category: { name: { contains: query.search, mode: "insensitive" } } },
-        { category: { path: { contains: query.search, mode: "insensitive" } } },
-        { brand: { name: { contains: query.search, mode: "insensitive" } } },
-        {
-          manufacturer: {
-            name: { contains: query.search, mode: "insensitive" },
-          },
-        },
-        {
-          variants: {
-            some: {
-              OR: [
-                { sku: { contains: query.search, mode: "insensitive" } },
-                {
-                  modelNumber: {
-                    contains: query.search,
-                    mode: "insensitive",
-                  },
-                },
-              ],
-            },
-          },
-        },
-      ],
-    });
+    and.push(productSearchWhere(query.search, matchingCategoryIds, publicOnly));
   }
 
   if (categoryIds) and.push({ categoryId: { in: categoryIds } });
@@ -416,18 +399,10 @@ function buildWhere(
   return and.length > 0 ? { AND: and } : {};
 }
 
-function buildOrderBy(
-  sort: ProductQueryInput["sort"],
-): Prisma.ProductOrderByWithRelationInput {
-  switch (sort) {
-    case "price-low":
-      return { salePrice: "asc" };
-    case "price-high":
-      return { salePrice: "desc" };
-    default:
-      return { createdAt: "desc" };
-  }
-}
+const latestFirst = [
+  { createdAt: "desc" },
+  { id: "asc" },
+] satisfies Prisma.ProductOrderByWithRelationInput[];
 
 type RankedProductRow = {
   id: string;
@@ -440,34 +415,43 @@ async function rankedProductPage(
   query: ProductQueryInput,
   categoryIds: string[] | undefined,
   publicOnly: boolean,
+  matchingCategoryIds: string[],
 ): Promise<{ ids: string[]; total: number; page: number }> {
   if (categoryIds?.length === 0) return { ids: [], total: 0, page: 1 };
 
   const conditions: Prisma.Sql[] = [];
   if (query.search) {
-    const pattern = `%${query.search}%`;
+    const pattern = `%${escapeCatalogSearch(query.search)}%`;
+    const categoryMatch = publicOnly
+      ? matchingCategoryIds.length
+        ? Prisma.sql`OR p."categoryId" IN (${Prisma.join(matchingCategoryIds)})`
+        : Prisma.empty
+      : Prisma.sql`OR EXISTS (
+          SELECT 1 FROM "Category" category
+          WHERE category.id = p."categoryId"
+            AND (category.name ILIKE ${pattern} OR category.path ILIKE ${pattern})
+        )`;
     conditions.push(Prisma.sql`(
       p.name ILIKE ${pattern}
       OR p."productCode" ILIKE ${pattern}
       OR p."modelNumber" ILIKE ${pattern}
       OR p.series ILIKE ${pattern}
-      OR EXISTS (
-        SELECT 1 FROM "Category" category
-        WHERE category.id = p."categoryId"
-          AND (category.name ILIKE ${pattern} OR category.path ILIKE ${pattern})
-      )
+      ${categoryMatch}
       OR EXISTS (
         SELECT 1 FROM "Brand" brand
         WHERE brand.id = p."brandId" AND brand.name ILIKE ${pattern}
+          ${publicOnly ? Prisma.sql`AND brand.status = 'ACTIVE'` : Prisma.empty}
       )
       OR EXISTS (
         SELECT 1 FROM "Manufacturer" manufacturer
         WHERE manufacturer.id = p."manufacturerId"
           AND manufacturer.name ILIKE ${pattern}
+          ${publicOnly ? Prisma.sql`AND manufacturer.status = 'ACTIVE'` : Prisma.empty}
       )
       OR EXISTS (
         SELECT 1 FROM "ProductVariant" variant
         WHERE variant."productId" = p.id
+          ${publicOnly ? Prisma.sql`AND variant."isActive" = TRUE` : Prisma.empty}
           AND (variant.sku ILIKE ${pattern} OR variant."modelNumber" ILIKE ${pattern})
       )
     )`);
@@ -528,22 +512,14 @@ async function rankedProductPage(
       WHERE variant."productId" = p.id AND variant."isActive" = TRUE AND variant.stock > 0
     )`);
   }
-  if (query.minPrice != null || query.maxPrice != null) {
-    const discountRange: Prisma.Sql[] = [
-      Prisma.sql`p."discountPrice" IS NOT NULL`,
-    ];
-    const saleRange: Prisma.Sql[] = [Prisma.sql`p."discountPrice" IS NULL`];
-    if (query.minPrice != null) {
-      discountRange.push(Prisma.sql`p."discountPrice" >= ${query.minPrice}`);
-      saleRange.push(Prisma.sql`p."salePrice" >= ${query.minPrice}`);
-    }
-    if (query.maxPrice != null) {
-      discountRange.push(Prisma.sql`p."discountPrice" <= ${query.maxPrice}`);
-      saleRange.push(Prisma.sql`p."salePrice" <= ${query.maxPrice}`);
-    }
-    conditions.push(
-      Prisma.sql`((${Prisma.join(discountRange, " AND ")}) OR (${Prisma.join(saleRange, " AND ")}))`,
-    );
+  // PostgreSQL LEAST ignores nulls. Invalid higher discounts must not
+  // override the price displayed on a card, either in filtering or sorting.
+  const effectivePrice = Prisma.sql`LEAST(p."salePrice", p."discountPrice")`;
+  if (query.minPrice != null) {
+    conditions.push(Prisma.sql`${effectivePrice} >= ${query.minPrice}`);
+  }
+  if (query.maxPrice != null) {
+    conditions.push(Prisma.sql`${effectivePrice} <= ${query.maxPrice}`);
   }
 
   const whereSql =
@@ -569,12 +545,7 @@ async function rankedProductPage(
           p.id,
           p."createdAt",
           p."salePrice",
-          CASE
-            WHEN p."discountPrice" IS NOT NULL
-              AND p."discountPrice" < p."salePrice"
-            THEN p."discountPrice"
-            ELSE p."salePrice"
-          END AS "effectivePrice",
+          ${effectivePrice} AS "effectivePrice",
           COALESCE(AVG(r.rating), 0)::double precision AS rating,
           COUNT(r.id)::integer AS "reviewCount"
         FROM "Product" p
@@ -616,16 +587,18 @@ export async function listProducts(
   options: ListProductsOptions = {},
 ) {
   const publicOnly = options.publicOnly ?? true;
-  const categoryIds = await resolveCategoryIds(query, publicOnly);
-  const where = buildWhere(query, categoryIds, publicOnly);
-  const skip = (query.page - 1) * query.pageSize;
+  const searchCategories = publicOnly && query.search
+    ? await getCatalogSearchCategories(query.search)
+    : null;
+  const categoryIds = await resolveCategoryIds(query, publicOnly, searchCategories?.visibleIds);
+  const matchingCategoryIds = searchCategories?.matchingCategoryIds ?? [];
   const aggregateSort = query.minRating != null || query.sort !== "latest";
 
   let rows: ProductRow[];
   let total: number;
   let page = query.page;
   if (aggregateSort) {
-    const ranked = await rankedProductPage(query, categoryIds, publicOnly);
+    const ranked = await rankedProductPage(query, categoryIds, publicOnly, matchingCategoryIds);
     total = ranked.total;
     page = ranked.page;
     if (ranked.ids.length === 0) {
@@ -642,10 +615,12 @@ export async function listProducts(
       });
     }
   } else {
+    const where = buildWhere(query, categoryIds, publicOnly, matchingCategoryIds);
+    const skip = (query.page - 1) * query.pageSize;
     [rows, total] = await Promise.all([
       prisma.product.findMany({
         where,
-        orderBy: buildOrderBy(query.sort),
+        orderBy: latestFirst,
         skip,
         take: query.pageSize,
         include: productInclude,
@@ -657,7 +632,7 @@ export async function listProducts(
     if (total > 0 && page !== query.page) {
       rows = await prisma.product.findMany({
         where,
-        orderBy: buildOrderBy(query.sort),
+        orderBy: latestFirst,
         skip: (page - 1) * query.pageSize,
         take: query.pageSize,
         include: productInclude,

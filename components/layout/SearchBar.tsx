@@ -10,7 +10,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import Image from "next/image";
+import CatalogImage from "@/components/ui/CatalogImage";
 import { useRouter } from "@/lib/i18n/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
@@ -168,6 +168,7 @@ export default function SearchBar({
           categoryLimit: CATEGORY_RESULTS_LIMIT,
           signal: controller.signal,
         });
+        if (controller.signal.aborted) return;
         if (resultCacheRef.current.size >= SEARCH_CACHE_LIMIT) {
           const oldestKey = resultCacheRef.current.keys().next().value;
           if (oldestKey) resultCacheRef.current.delete(oldestKey);
@@ -304,14 +305,17 @@ export default function SearchBar({
           aria-busy={isLoading}
           autoComplete="off"
           enterKeyHint="search"
+          maxLength={150}
           value={query}
           onChange={(event) => {
             const next = event.target.value;
             setQuery(next);
-            setResults(EMPTY_RESULTS);
-            setError(null);
             setOpen(true);
             setActiveIndex(-1);
+            // A trailing space does not rerun the effect keyed on the trimmed query.
+            if (next.trim() === trimmed) return;
+            setResults(EMPTY_RESULTS);
+            setError(null);
             setIsLoading(shouldRequestCatalogSearch(next));
           }}
           onFocus={() => setOpen(true)}
@@ -401,7 +405,7 @@ export default function SearchBar({
                 >
                   <PackageSearch className="h-4 w-4 shrink-0 text-brand-text-muted" />
                   <span className="min-w-0 break-words">
-                    {i18n("No direct matches for")}<strong>“{trimmed}”</strong>.
+                    {i18n("No direct matches for")} <strong>“{trimmed}”</strong>.
                   </span>
                 </li>
               )}
@@ -435,7 +439,7 @@ export default function SearchBar({
                           )}
                         >
                           <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-gray-100 bg-gray-50 sm:h-12 sm:w-12">
-                            <Image
+                            <CatalogImage
                               src={product.image}
                               alt=""
                               fill

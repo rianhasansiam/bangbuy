@@ -1,3 +1,4 @@
+import { bannerHref } from "@/lib/catalog/banner-link";
 import { getActiveTopBanners } from "@/lib/services/banner.service";
 
 import TopBannerClient, {
@@ -14,7 +15,10 @@ import TopBannerClient, {
  * strip simply disappears instead of showing placeholder copy.
  */
 const TopBanner = async () => {
-  const banners = await getActiveTopBanners();
+  const banners = await getActiveTopBanners().catch((error: unknown) => {
+    console.error("Failed to load the promotional strip", error);
+    return [];
+  });
 
   const slides: TopBannerSlide[] = banners.map((banner) => ({
     id: banner.id,
@@ -24,7 +28,7 @@ const TopBanner = async () => {
     description: banner.description,
     tag: banner.tag,
     tagIcon: banner.tagIcon,
-    link: banner.link,
+    link: bannerHref(banner.link, "/products"),
   }));
 
   if (slides.length === 0) return null;

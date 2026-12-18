@@ -43,7 +43,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
 };
 
 function resolveIcon(name: string, fallback: LucideIcon): LucideIcon {
-  return ICON_MAP[name] ?? fallback;
+  return Object.hasOwn(ICON_MAP, name) ? ICON_MAP[name] : fallback;
 }
 
 function BannerIcon({
@@ -116,7 +116,7 @@ const TopBannerClient = ({ slides }: { slides: TopBannerSlide[] }) => {
                 className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 md:h-5 md:w-5"
               />
               <span className="min-w-0 truncate font-bold text-[11px] tracking-wide sm:text-sm md:text-base">
-                {i18n(currentSale.badge)}
+                {currentSale.badge}
               </span>
             </div>
 
@@ -126,7 +126,7 @@ const TopBannerClient = ({ slides }: { slides: TopBannerSlide[] }) => {
               <span className="mx-1 font-extrabold text-xs text-brand-gold sm:text-base md:text-lg">
                 {currentSale.discount}
               </span>
-              <span className="hidden sm:inline">{i18n(currentSale.description)}</span>
+              <span className="hidden sm:inline">{currentSale.description}</span>
             </p>
 
             <div className="hidden h-4 w-px shrink-0 bg-white/40 md:block"></div>

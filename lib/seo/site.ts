@@ -7,8 +7,8 @@
  * fallback — never hardcode localhost into shipped metadata.
  */
 
-const PRODUCTION_SITE_URL = "http://localhost:3000";
-const LOCAL_SITE_URL = "https://rian-test-payment.vercel.app";
+const PRODUCTION_SITE_URL = "https://bangbuy.net";
+const LOCAL_SITE_URL = "http://localhost:3000";
 
 type SiteUrlEnvironment = {
   NODE_ENV?: string;

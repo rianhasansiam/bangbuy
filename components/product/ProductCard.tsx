@@ -4,11 +4,9 @@ import { navigateShoppingHandoff } from "@/lib/security/shopping-handoff";
 import { trackCartAddition } from "@/lib/meta-pixel";
 import { useInterfaceTranslations } from "@/components/i18n/translate";
 
-
 import { Heart, ListFilter, ShoppingCart, Star } from "lucide-react";
-import Image from "next/image";
-import Link from "@/lib/i18n/navigation";
-import { useRouter } from "@/lib/i18n/navigation";
+import CatalogImage from "@/components/ui/CatalogImage";
+import Link, { useRouter } from "@/lib/i18n/navigation";
 import { useSession } from "@/lib/auth/use-app-session";
 import {
   useState,
@@ -75,6 +73,7 @@ type ProductCardProps = {
   /** Known catalog availability; omitted for historical callers. */
   inStock?: boolean;
   nameLocale?: string;
+  eagerImage?: boolean;
 };
 
 const subscribeToHydration = () => () => {};
@@ -93,7 +92,9 @@ export default function ProductCard({
   reviewCount = 0,
   badge,
   variantCount = 1,
+  inStock = true,
   nameLocale,
+  eagerImage = false,
 }: ProductCardProps) {
   const i18n = useInterfaceTranslations("InterfaceProductProductCard");
   const surface = useSurface();
@@ -120,10 +121,11 @@ export default function ProductCard({
     ? Math.round(((originalPrice - price) / originalPrice) * 100)
     : 0;
   const requiresOptionSelection = variantCount > 1;
+  const available = inStock && variantCount > 0;
 
   // Prefer the SEO-friendly slug; fall back to id for callers that
   // haven't been threaded with a slug yet (the route resolves both).
-  const productHref = `/products/${slug ?? id}`;
+  const productHref = `/products/${slug || id}`;
 
   const handleToggleWishlist = async () => {
     if (isBusy) return;
@@ -143,7 +145,7 @@ export default function ProductCard({
       rating,
       reviewCount,
       category: "General",
-      inStock: true,
+      inStock: available,
       addedAt: new Date().toISOString(),
       badge,
       variantCount,
@@ -205,7 +207,7 @@ export default function ProductCard({
   };
 
   const handleAddToCart = async () => {
-    if (isCartBusy) return;
+    if (isCartBusy || !available) return;
 
     // Products with multiple size/color variants can't be blindly added —
     // send the customer to the product page to choose a variant.
@@ -281,9 +283,10 @@ export default function ProductCard({
           aria-label={i18n("View {value0}", { value0: name })}
           className="absolute inset-0 z-0"
         >
-          <Image
+          <CatalogImage
             src={image}
             alt={name}
+            loading={eagerImage ? "eager" : "lazy"}
             fill
             className="object-cover transition-transform duration-500 ease-out group-hover:scale-110"
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 20vw"
@@ -324,34 +327,36 @@ export default function ProductCard({
           )}
         </button>
 
-        <button
-          type="button"
-          onClick={handleCartClick}
-          disabled={isCartBusy}
-          aria-busy={isCartBusy}
-          aria-label={
-            requiresOptionSelection ? i18n("Select product options") : i18n("Add to cart")
-          }
-          className="absolute bottom-2 left-1/2 z-20 hidden -translate-x-1/2 items-center justify-center gap-1.5 rounded-full bg-brand-white/95 px-3 py-1.5 text-xs font-semibold text-brand-red opacity-100 shadow-md backdrop-blur-sm transition-all duration-300 hover:bg-brand-red hover:text-brand-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2 sm:can-hover:flex sm:can-hover:translate-y-2 sm:can-hover:opacity-0 sm:can-hover:group-hover:translate-y-0 sm:can-hover:group-hover:opacity-100 sm:can-hover:focus-visible:translate-y-0 sm:can-hover:focus-visible:opacity-100 disabled:cursor-not-allowed disabled:opacity-60 "
-        >
-          {isCartBusy ? (
-            <>
-              <LoadingSpinner decorative size="sm" />
-              <span>{i18n("Adding")}</span>
-            </>
-          ) : (
-            <>
-              {requiresOptionSelection ? (
-                <ListFilter className="h-3.5 w-3.5" />
-              ) : (
-                <ShoppingCart className="h-3.5 w-3.5" />
-              )}
-              <span>
-                {requiresOptionSelection ? i18n("Options") : i18n("Add")}
-              </span>
-            </>
-          )}
-        </button>
+        {available && (
+          <button
+            type="button"
+            onClick={handleCartClick}
+            disabled={isCartBusy}
+            aria-busy={isCartBusy}
+            aria-label={
+              requiresOptionSelection ? i18n("Select product options") : i18n("Add to cart")
+            }
+            className="absolute bottom-2 left-1/2 z-20 hidden -translate-x-1/2 items-center justify-center gap-1.5 rounded-full bg-brand-white/95 px-3 py-1.5 text-xs font-semibold text-brand-red opacity-100 shadow-md backdrop-blur-sm transition-all duration-300 hover:bg-brand-red hover:text-brand-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2 sm:can-hover:flex sm:can-hover:translate-y-2 sm:can-hover:opacity-0 sm:can-hover:group-hover:translate-y-0 sm:can-hover:group-hover:opacity-100 sm:can-hover:focus-visible:translate-y-0 sm:can-hover:focus-visible:opacity-100 disabled:cursor-not-allowed disabled:opacity-60 "
+          >
+            {isCartBusy ? (
+              <>
+                <LoadingSpinner decorative size="sm" />
+                <span>{i18n("Adding")}</span>
+              </>
+            ) : (
+              <>
+                {requiresOptionSelection ? (
+                  <ListFilter className="h-3.5 w-3.5" />
+                ) : (
+                  <ShoppingCart className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {requiresOptionSelection ? i18n("Options") : i18n("Add")}
+                </span>
+              </>
+            )}
+          </button>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col p-2 sm:p-2.5">
@@ -384,33 +389,40 @@ export default function ProductCard({
             amountBDT={price}
             className="max-w-full text-sm font-bold text-brand-red [overflow-wrap:anywhere]"
           />
-          {originalPrice && originalPrice > price && (
+          {originalPrice != null && originalPrice > price && (
             <CurrencyAmount
               amountBDT={originalPrice}
               className="max-w-full text-[11px] text-brand-text-muted line-through [overflow-wrap:anywhere]"
             />
           )}
         </div>
+        {!available && (
+          <span className="mt-1 text-xs font-semibold text-brand-red">
+            {i18n("Out of stock")}
+          </span>
+        )}
 
         <div className="mt-2 flex items-center justify-center gap-1.5 border-t border-brand-border/70 pt-2 sm:can-hover:hidden">
-          <button
-            type="button"
-            onClick={handleCartClick}
-            disabled={isCartBusy}
-            aria-busy={isCartBusy}
-            aria-label={
-              requiresOptionSelection ? i18n("Select product options") : i18n("Add to cart")
-            }
-            className="flex py-2 min-w-0 max-w-24 flex-1 items-center justify-center rounded-lg bg-brand-red px-1.5 text-[11px] font-semibold text-brand-white shadow-sm transition-colors hover:bg-brand-red-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2 active:bg-brand-red-hover disabled:cursor-not-allowed disabled:opacity-60 "
-          >
-            <span className="truncate">
-              {isCartBusy
-                ? i18n("Adding...")
-                : requiresOptionSelection
-                  ? i18n("Options")
-                  : i18n("Add")}
-            </span>
-          </button>
+          {available && (
+            <button
+              type="button"
+              onClick={handleCartClick}
+              disabled={isCartBusy}
+              aria-busy={isCartBusy}
+              aria-label={
+                requiresOptionSelection ? i18n("Select product options") : i18n("Add to cart")
+              }
+              className="flex py-2 min-w-0 max-w-24 flex-1 items-center justify-center rounded-lg bg-brand-red px-1.5 text-[11px] font-semibold text-brand-white shadow-sm transition-colors hover:bg-brand-red-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red focus-visible:ring-offset-2 active:bg-brand-red-hover disabled:cursor-not-allowed disabled:opacity-60 "
+            >
+              <span className="truncate">
+                {isCartBusy
+                  ? i18n("Adding...")
+                  : requiresOptionSelection
+                    ? i18n("Options")
+                    : i18n("Add")}
+              </span>
+            </button>
+          )}
 
           <button
             type="button"

@@ -464,7 +464,7 @@ export default async function ProductDetailsPage({ params }: Props) {
       inStock: productIsInStock(row),
       slug: row.slug,
       name: row.name,
-      image: row.images[0]?.url ?? FALLBACK_PRODUCT_IMAGE,
+      image: row.images[0]?.url ?? "",
       price: cardPrice,
       originalPrice: cardOriginal,
       discount: discountPercent(cardPrice, cardOriginal),

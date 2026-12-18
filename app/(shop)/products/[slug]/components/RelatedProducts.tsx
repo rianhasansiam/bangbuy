@@ -7,7 +7,7 @@ import { useInterfaceTranslations } from "@/components/i18n/translate";
 
 
 import React, { useState, useCallback } from 'react'
-import Image from 'next/image'
+import CatalogImage from '@/components/ui/CatalogImage'
 import Link from "@/lib/i18n/navigation"
 import { useRouter } from "@/lib/i18n/navigation";import { ShoppingBag } from 'lucide-react'
 import { useSession } from '@/lib/auth/use-app-session'
@@ -56,6 +56,10 @@ type RelatedProductsProps = {
 const ITEMS_PER_PAGE = 12
 const ITEMS_PER_LOAD = 8
 
+function isUnavailable(product: RecentProductItem) {
+  return product.inStock === false || product.variantCount === 0
+}
+
 const RelatedProducts: React.FC<RelatedProductsProps> = ({
   products,
   title = 'More Relevant Product',
@@ -88,7 +92,7 @@ const RelatedProducts: React.FC<RelatedProductsProps> = ({
   const handleAddToBag = useCallback(async (
     product: RecentProductItem,
   ) => {
-    if (cartBusyId) return
+    if (cartBusyId || isUnavailable(product)) return
     if ((product.variantCount ?? 1) > 1) {
       router.push(`/products/${product.slug}`)
       return
@@ -167,7 +171,7 @@ const RelatedProducts: React.FC<RelatedProductsProps> = ({
                 className="relative aspect-square bg-gray-50 p-2"
                 style={{ position: "relative" }}
               >
-                <Image
+                <CatalogImage
                   src={product.image}
                   alt={product.name}
                   fill
@@ -215,12 +219,16 @@ const RelatedProducts: React.FC<RelatedProductsProps> = ({
                 onClick={() => {
                   void handleAddToBag(product)
                 }}
-                disabled={cartBusyId !== null}
+                disabled={cartBusyId !== null || isUnavailable(product)}
                 aria-busy={cartBusyId === product.id}
-                className="flex min-h-11 w-full min-w-0 items-center justify-center gap-1 rounded-lg bg-brand-red px-2 py-1.5 text-xs font-medium text-brand-white transition-colors hover:bg-brand-red-hover"
+                className="flex min-h-11 w-full min-w-0 items-center justify-center gap-1 rounded-lg bg-brand-red px-2 py-1.5 text-xs font-medium text-brand-white transition-colors hover:bg-brand-red-hover disabled:cursor-not-allowed disabled:bg-gray-500"
               >
-                {cartBusyId === product.id ? (
+                {isUnavailable(product) ? (
+                  i18n("Out of stock")
+                ) : cartBusyId === product.id ? (
                   <ButtonLoader label={i18n("Adding...")} />
+                ) : (product.variantCount ?? 1) > 1 ? (
+                  i18n("Options")
                 ) : (
                   <>
                     <ShoppingBag className="h-3 w-3 shrink-0" />

@@ -131,8 +131,6 @@ type ApiResponse<T> = {
 
 type UnknownRecord = Record<string, unknown>;
 
-const FALLBACK_PRODUCT_IMAGE =
-  "https://images.unsplash.com/photo-1542838132-92c53300491e?w=400";
 const API_PAGE_SIZE = 100;
 
 function asRecord(value: unknown): UnknownRecord | null {
@@ -229,14 +227,16 @@ export function mapApiProduct(item: unknown): Product {
     row.categoryBreadcrumb ?? row.breadcrumb,
   );
   const images = readStringArray(row.images);
-  const image = readString(row.image) ?? images[0] ?? FALLBACK_PRODUCT_IMAGE;
+  const image = readString(row.image) ?? images[0] ?? "";
   const status = row.status === "INACTIVE" ? "INACTIVE" : "ACTIVE";
   const price = readNumber(row.price ?? row.salePrice) ?? 0;
-  const discountPrice = readNumber(row.discountPrice);
+  const discount = readNumber(row.discountPrice);
+  const discountPrice = discount != null && discount >= 0 && discount < price ? discount : null;
   const stock = readNumber(row.stock) ?? 0;
-  const variantCount = Array.isArray(row.variants)
-    ? row.variants.length
-    : readNumber(row.variantCount) ?? 1;
+  // The API includes inactive variants for editing, but only active ones are purchasable.
+  const variantCount = readNumber(row.variantCount) ?? (Array.isArray(row.variants)
+    ? row.variants.filter((variant) => asRecord(variant)?.isActive !== false).length
+    : 1);
   const brand = readEntity(row.brand);
   const manufacturer = readEntity(row.manufacturer);
 
@@ -266,9 +266,11 @@ export function mapApiProduct(item: unknown): Product {
     manufacturer: manufacturer.name,
     manufacturerSlug: manufacturer.slug,
     stock,
-    inStock: stock > 0 && status === "ACTIVE",
+    inStock: stock > 0 && variantCount > 0 && status === "ACTIVE",
     variantCount,
-    createdAt: readString(row.createdAt) ?? new Date(0).toISOString(),
+    createdAt: row.createdAt instanceof Date
+      ? row.createdAt.toISOString()
+      : readString(row.createdAt) ?? new Date(0).toISOString(),
     translationAvailable: typeof row.translationAvailable === "boolean" ? row.translationAvailable : undefined,
     sourceLocale: readString(row.sourceLocale) ?? undefined,
     contentLocale: readString(row.contentLocale) ?? undefined,

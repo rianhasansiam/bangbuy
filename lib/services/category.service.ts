@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Prisma } from "@/app/generated/prisma/client";
 import { unstable_cache } from "next/cache";
+import { cache } from "react";
 
 import { catalogCacheTags } from "@/lib/cache/catalog-tags";
 import { cleanOptionalText } from "@/lib/catalog/catalog-entity";
@@ -86,10 +87,7 @@ export class CategoryServiceError extends ServiceError {
 }
 
 type CategoryGraph = {
-  records: CategoryRecord[];
-  recordById: Map<string, CategoryRecord>;
   dtoById: Map<string, CategoryDto>;
-  effectiveActiveIds: Set<string>;
 };
 
 export function slugify(input: string): string {
@@ -285,7 +283,7 @@ function buildCategoryGraph(
     });
   }
 
-  return { records, recordById, dtoById, effectiveActiveIds };
+  return { dtoById };
 }
 
 async function loadCategoryGraph(options?: {
@@ -476,7 +474,7 @@ export type PublicCategoryProduct = {
   productCode: string;
   slug: string;
   name: string;
-  description: string | null;
+  fieldLocales?: Record<string, string>;
   price: number;
   discountPrice: number | null;
   image: string | null;
@@ -511,52 +509,46 @@ const getCachedActiveCategoryTree = unstable_cache(
   },
 );
 
-export function getActiveCategoryTree(): Promise<CategoryDto[]> {
-  return getCachedActiveCategoryTree();
+export const getActiveCategoryTree = cache(getCachedActiveCategoryTree);
+
+function findActiveCategory(roots: CategoryDto[], path: string) {
+  let level = roots;
+  let category: CategoryDto | undefined;
+  for (const slug of path.split("/")) {
+    category = level.find((node) => node.slug === slug);
+    if (!category) return null;
+    level = category.children ?? [];
+  }
+  return category?.path === path ? category : null;
 }
 
-async function loadActiveCategoryByPath(
-  inputPath: string,
-): Promise<PublicCategory | null> {
-  const path = normalizeCategoryPath(inputPath);
-  if (!path) return null;
+function collectSubtreeIds(category: CategoryDto): string[] {
+  const ids: string[] = [];
+  const pending = [category];
+  while (pending.length > 0) {
+    const current = pending.pop()!;
+    ids.push(current.id);
+    pending.push(...(current.children ?? []));
+  }
+  return ids;
+}
 
-  const graph = await loadCategoryGraph({
-    activeProductsOnly: true,
-    effectiveActiveOnly: true,
-  });
-  const record = graph.records.find((category) => category.path === path);
-  if (!record || !graph.effectiveActiveIds.has(record.id)) return null;
-
-  const category = graph.dtoById.get(record.id)!;
-  const children = [...graph.dtoById.values()]
-    .filter(
-      (candidate) =>
-        candidate.parentId === category.id && candidate.effectiveActive,
-    )
-    .sort((a, b) => compareCategories(a, b, "position"));
-  const subtreeIds = graph.records
-    .filter(
-      (candidate) =>
-        graph.effectiveActiveIds.has(candidate.id) &&
-        isCategoryPathInSubtree(candidate.path, path),
-    )
-    .map((candidate) => candidate.id);
-
+async function loadActiveCategoryProducts(
+  subtreeIds: string[],
+): Promise<PublicCategoryProduct[]> {
   const products = await prisma.product.findMany({
     where: { categoryId: { in: subtreeIds }, status: "ACTIVE" },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     take: CATEGORY_LANDING_PRODUCT_LIMIT,
     select: {
       id: true,
       slug: true,
       name: true,
-      description: true,
       productCode: true,
       salePrice: true,
       discountPrice: true,
       images: {
-        orderBy: { position: "asc" },
+        orderBy: [{ position: "asc" }, { id: "asc" }],
         take: 1,
         select: { url: true },
       },
@@ -571,7 +563,7 @@ async function loadActiveCategoryByPath(
             by: ["productId"],
             where: { productId: { in: productIds }, isActive: true },
             _count: { _all: true },
-            _sum: { stock: true },
+            _max: { stock: true },
           }),
           prisma.review.groupBy({
             by: ["productId"],
@@ -588,49 +580,41 @@ async function loadActiveCategoryByPath(
     reviewStats.map((row) => [row.productId, row]),
   );
 
-  return {
-    ...category,
-    children,
-    products: products.map((product) => {
-      const price = product.salePrice.toNumber();
-      const candidateDiscount = product.discountPrice?.toNumber() ?? null;
-      const discountPrice =
-        candidateDiscount !== null && candidateDiscount < price
-          ? candidateDiscount
-          : null;
-      const variantSummary = variantsByProduct.get(product.id);
-      const reviewSummary = reviewsByProduct.get(product.id);
-      const stock = variantSummary?._sum.stock ?? 0;
-      const variantCount = variantSummary?._count._all ?? 0;
-      const reviewCount = reviewSummary?._count._all ?? 0;
-      const rating = reviewSummary?._avg.rating ?? 0;
-      return {
-        id: product.id,
-        productCode: product.productCode,
-        slug: product.slug,
-        name: product.name,
-        description: product.description,
-        price,
-        discountPrice,
-        image: product.images[0]?.url ?? null,
-        inStock: stock > 0,
-        variantCount,
-        rating,
-        reviewCount,
-      };
-    }),
-  };
+  return products.map((product) => {
+    const price = product.salePrice.toNumber();
+    const discount = product.discountPrice?.toNumber() ?? null;
+    const variants = variantsByProduct.get(product.id);
+    const reviews = reviewsByProduct.get(product.id);
+    return {
+      id: product.id,
+      productCode: product.productCode,
+      slug: product.slug,
+      name: product.name,
+      price,
+      discountPrice: discount !== null && discount < price ? discount : null,
+      image: product.images[0]?.url ?? null,
+      inStock: (variants?._max.stock ?? 0) > 0,
+      variantCount: variants?._count._all ?? 0,
+      rating: reviews?._avg.rating ?? 0,
+      reviewCount: reviews?._count._all ?? 0,
+    };
+  });
 }
 
-export function getActiveCategoryByPath(
+export async function getActiveCategoryByPath(
   path: string,
 ): Promise<PublicCategory | null> {
   const normalizedPath = normalizeCategoryPath(path);
-  if (!normalizedPath) return Promise.resolve(null);
+  if (!normalizedPath) return null;
 
-  return unstable_cache(
-    () => loadActiveCategoryByPath(normalizedPath),
-    ["active-category-by-path-v4", normalizedPath],
+  // Resolve against the same visible tree as the directory, including all
+  // active ancestors. Unknown paths never create individual cache entries.
+  const category = findActiveCategory(await getActiveCategoryTree(), normalizedPath);
+  if (!category) return null;
+
+  const products = await unstable_cache(
+    loadActiveCategoryProducts,
+    ["active-category-products-v1", normalizedPath, String(CATEGORY_LANDING_PRODUCT_LIMIT)],
     {
       revalidate: CATEGORY_CACHE_SECONDS,
       tags: [
@@ -638,7 +622,16 @@ export function getActiveCategoryByPath(
         catalogCacheTags.categoryPath(normalizedPath),
       ],
     },
-  )();
+  )(collectSubtreeIds(category));
+
+  return {
+    ...category,
+    children: (category.children ?? []).map((child) => ({
+      ...child,
+      children: undefined,
+    })),
+    products,
+  };
 }
 
 type CategoryReader = Pick<Prisma.TransactionClient, "category">;

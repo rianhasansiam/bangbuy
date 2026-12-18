@@ -10,7 +10,7 @@ import JsonLd from "@/components/seo/JsonLd";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/seo/json-ld";
 import { auth } from "@/lib/auth/auth";
 import { toAppSession } from "@/lib/auth/session";
-import { getActiveCategoryTree } from "@/lib/services/category.service";
+import { getPublicCategoryTree } from "@/lib/services/public-catalog-cache.service";
 import { parsePublicCategoryNode } from "@/features/categories/api";
 import { getRequestCurrencyContext } from "@/lib/currency/request-currency";
 import { getRequestLocale } from "@/lib/i18n/server";
@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic";
 export default async function PublicRoot({ children }: { children: React.ReactNode }) {
   const isCommerce = !getSurfaceOrigins().separated || (await headers()).get(SURFACE_HEADER) === "private";
   const [categories, currencyContext, session, locale, seo] = await Promise.all([
-    getActiveCategoryTree().then(tree => tree.map(parsePublicCategoryNode)).catch(() => []),
+    getPublicCategoryTree().then(tree => tree.map(parsePublicCategoryNode)).catch(() => []),
     getRequestCurrencyContext(),
     isCommerce ? auth().then(toAppSession) : null,
     getRequestLocale(),

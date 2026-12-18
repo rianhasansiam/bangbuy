@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { Prisma } from "@/app/generated/prisma/client";
 import type { CategoryStatus } from "@/app/generated/prisma/enums";
 import { prisma } from "@/lib/db/prisma";
 import type { CatalogSearchQuery } from "@/lib/validations/catalog-discovery.validation";
@@ -243,7 +244,39 @@ export async function getCatalogFacets() {
   };
 }
 
-export async function searchCatalog(query: CatalogSearchQuery) {
+/** ILIKE and Prisma's PostgreSQL contains filter both interpret LIKE patterns. */
+export function escapeCatalogSearch(text: string): string {
+  return text.replace(/[\\%_]/g, "\\$&");
+}
+
+export function productSearchWhere(
+  text: string,
+  matchingCategoryIds: string[],
+  publicOnly: boolean,
+): Prisma.ProductWhereInput {
+  const match = { contains: escapeCatalogSearch(text), mode: "insensitive" as const };
+  const active = publicOnly ? { status: "ACTIVE" as const } : {};
+  return {
+    OR: [
+      { name: match },
+      { productCode: match },
+      { modelNumber: match },
+      { series: match },
+      { brand: { ...active, name: match } },
+      { manufacturer: { ...active, name: match } },
+      { variants: { some: {
+        ...(publicOnly ? { isActive: true } : {}),
+        OR: [{ sku: match }, { modelNumber: match }],
+      } } },
+      ...(publicOnly
+        ? [{ categoryId: { in: matchingCategoryIds } }]
+        : [{ category: { name: match } }, { category: { path: match } }]),
+    ],
+  };
+}
+
+/** Search suggestions and the full results page include the same active subtrees. */
+export async function getCatalogSearchCategories(search: string) {
   const categories = await loadCategoryRows();
   const categoryById = new Map(categories.map((category) => [category.id, category]));
   const visibleCategoryIds = getEffectivelyActiveCategoryIds(categories);
@@ -256,8 +289,8 @@ export async function searchCatalog(query: CatalogSearchQuery) {
     childrenByParent.set(category.parentId, siblings);
   }
 
-  const normalizedQuery = query.q.toLocaleLowerCase();
-  const slugQuery = normalizedQuery.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const normalizedQuery = search.toLowerCase();
+  const slugQuery = normalizedQuery.replace(/\s+/g, "-");
   const matchingCategories = visibleCategories.filter(
     (category) =>
       category.name.toLocaleLowerCase().includes(normalizedQuery) ||
@@ -270,28 +303,27 @@ export async function searchCatalog(query: CatalogSearchQuery) {
     for (const id of descendantIds(category.id, childrenByParent)) ancestryCategoryIds.add(id);
   }
 
-  const visibleIds = [...visibleCategoryIds];
+  return {
+    visibleIds: [...visibleCategoryIds],
+    matchingCategoryIds: [...ancestryCategoryIds],
+    visibleCategories,
+    matchingCategories,
+    categoryById,
+  };
+}
+
+export async function searchCatalog(query: CatalogSearchQuery) {
+  const { visibleIds, matchingCategoryIds, visibleCategories, matchingCategories, categoryById } =
+    await getCatalogSearchCategories(query.q);
   const products = visibleIds.length === 0
     ? []
     : await prisma.product.findMany({
         where: {
           status: "ACTIVE",
           categoryId: { in: visibleIds },
-          OR: [
-            { name: { contains: query.q, mode: "insensitive" } },
-            { productCode: { contains: query.q, mode: "insensitive" } },
-            { modelNumber: { contains: query.q, mode: "insensitive" } },
-            { series: { contains: query.q, mode: "insensitive" } },
-            { brand: { name: { contains: query.q, mode: "insensitive" } } },
-            { manufacturer: { name: { contains: query.q, mode: "insensitive" } } },
-            { category: { name: { contains: query.q, mode: "insensitive" } } },
-            { category: { path: { contains: slugQuery || query.q, mode: "insensitive" } } },
-            ...(ancestryCategoryIds.size > 0
-              ? [{ categoryId: { in: [...ancestryCategoryIds] } }]
-              : []),
-          ],
+          ...productSearchWhere(query.q, matchingCategoryIds, true),
         },
-        orderBy: [{ createdAt: "desc" }, { name: "asc" }],
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         take: query.productLimit,
         select: {
           id: true,
@@ -306,7 +338,7 @@ export async function searchCatalog(query: CatalogSearchQuery) {
           category: { select: { id: true, name: true, slug: true, path: true, image: true } },
           brand: { select: { id: true, name: true, slug: true } },
           manufacturer: { select: { id: true, name: true, slug: true } },
-          images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
+          images: { orderBy: [{ position: "asc" }, { id: "asc" }], take: 1, select: { url: true } },
           variants: {
             where: { isActive: true },
             select: { stock: true },
@@ -369,6 +401,7 @@ export async function searchCatalog(query: CatalogSearchQuery) {
         price,
         discountPrice,
         image: product.images[0]?.url ?? null,
+        variantCount: product.variants.length,
         stock: product.variants.reduce((total, variant) => total + variant.stock, 0),
         rating: metrics.rating,
         reviewCount: metrics.reviewCount,

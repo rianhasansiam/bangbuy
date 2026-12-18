@@ -1,6 +1,5 @@
-
 import { useInterfaceTranslations } from "@/components/i18n/translate";
-import Image from "next/image";
+import CatalogImage from "@/components/ui/CatalogImage";
 import Link from "@/lib/i18n/navigation";
 
 type SaleBanner = {
@@ -16,9 +15,9 @@ export function CategoriesBanner({ saleBanner }: { saleBanner: SaleBanner }) {
   const i18n = useInterfaceTranslations("InterfaceComponentsCategoriesBanner");
   return (
     <div className="group relative order-first flex min-h-32 min-w-0 w-full shrink-0 flex-col justify-center overflow-hidden rounded-2xl bg-brand-black p-4 text-brand-white shadow-lg transition-all duration-300 hover:shadow-xl lg:order-none lg:w-52">
-      <Image
+      <CatalogImage
         src={saleBanner.image}
-        alt={i18n(saleBanner.heading)}
+        alt=""
         fill
         sizes="(min-width: 1024px) 208px, (min-width: 640px) calc(100vw - 32px), calc(100vw - 24px)"
         className="object-cover opacity-80 transition-all duration-500 group-hover:scale-110 group-hover:opacity-50"
@@ -28,20 +27,20 @@ export function CategoriesBanner({ saleBanner }: { saleBanner: SaleBanner }) {
 
       <div className="relative z-10">
         <div className="mb-3 inline-block max-w-full rounded-full bg-brand-red px-2.5 py-1 text-[10px] font-bold text-brand-white shadow-md [overflow-wrap:anywhere]">
-          {i18n(saleBanner.label)}
+          {saleBanner.label}
         </div>
         <h3 className="mb-1 text-2xl font-black leading-tight tracking-tight [overflow-wrap:anywhere]">
-          {i18n(saleBanner.heading)}
+          {saleBanner.heading}
         </h3>
         <div className="mb-2 text-4xl font-black text-brand-gold drop-shadow-lg [overflow-wrap:anywhere]">
           {saleBanner.discount}
         </div>
         <p className="mb-4 text-[11px] leading-relaxed opacity-90 [overflow-wrap:anywhere]">
-          {i18n(saleBanner.description)}
+          {saleBanner.description}
         </p>
         <Link
           href={saleBanner.link}
-          className="block w-[40%]  rounded-full bg-brand-white px-4 py-2 text-center text-xs font-bold text-brand-black shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:bg-brand-red hover:text-brand-white hover:shadow-lg  sm:w-[60%] md:w-[70%] lg:w-[80%]"
+          className="inline-block max-w-full rounded-full bg-brand-white px-4 py-2 text-center text-xs font-bold text-brand-black shadow-md [overflow-wrap:anywhere] transition-all duration-300 hover:-translate-y-0.5 hover:bg-brand-red hover:text-brand-white hover:shadow-lg"
         >
           {i18n("Shop now →")}</Link>
       </div>

@@ -3,12 +3,10 @@ import { useInterfaceTranslations } from "@/components/i18n/translate";
 
 
 import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
+import CatalogImage from "@/components/ui/CatalogImage";
 
 import { cn } from "@/lib/utils";
 
-const FALLBACK_PRODUCT_IMAGE =
-  "https://images.unsplash.com/photo-1542838132-92c53300491e?w=400";
 const PRODUCT_VARIANT_IMAGE_EVENT = "BangBuy:product-variant-image";
 
 type VariantGalleryImage = {
@@ -94,16 +92,10 @@ const ProductGallery = ({
     };
 
     images.forEach(addProductImage);
-    if (items.length === 0) {
-      addProductImage({
-        url: FALLBACK_PRODUCT_IMAGE,
-        alt: `${productName} product image`,
-      });
-    }
     variantImages.forEach(addVariantImage);
 
     return items;
-  }, [images, productName, variantImages]);
+  }, [images, variantImages]);
 
   const initialImageIndex = useMemo(
     () => findVariantImageIndex(galleryItems, initialVariantId, null),
@@ -123,7 +115,7 @@ const ProductGallery = ({
   }, [galleryItems, initialImageIndex, selectedImageUrl]);
 
   const currentItem = galleryItems[selectedImage] ?? {
-    url: FALLBACK_PRODUCT_IMAGE,
+    url: "",
     variantIds: [],
   };
   const isVariantImage = currentItem.variantIds.length > 0;
@@ -171,7 +163,7 @@ const ProductGallery = ({
         className="relative aspect-4/5 overflow-hidden rounded-2xl border border-gray-100 bg-white"
         style={{ position: "relative" }}
       >
-        <Image
+        <CatalogImage
           src={currentItem.url}
           alt={
             currentItem.alt ||
@@ -212,7 +204,7 @@ const ProductGallery = ({
                   : i18n("Show product image {value0}", { value0: index + 1 })
               }
             >
-              <Image
+              <CatalogImage
                 src={item.url}
                 alt={
                   item.alt || (itemIsVariant && item.label

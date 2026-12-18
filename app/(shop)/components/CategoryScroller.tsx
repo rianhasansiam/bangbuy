@@ -1,25 +1,20 @@
-
 import { useInterfaceTranslations } from "@/components/i18n/translate";
 import { ArrowRight, FolderTree } from "lucide-react";
-import Image from "next/image";
+import CatalogImage from "@/components/ui/CatalogImage";
 import Link from "@/lib/i18n/navigation";
 
 import type { CategoryDto } from "@/lib/services/category.service";
 
-function findCategoryByName(
-  nodes: readonly CategoryDto[],
-  name: string,
-): CategoryDto | null {
-  for (const node of nodes) {
-    if (node.name.localeCompare(name, undefined, { sensitivity: "base" }) === 0) {
-      return node;
-    }
+function isBagsCategory(category: CategoryDto) {
+  return category.slug.toLowerCase() === "bags" || category.name.trim().toLowerCase() === "bags";
+}
 
-    const match = findCategoryByName(node.children ?? [], name);
-    if (match) return match;
+function findBagsCategory(categories: CategoryDto[]): CategoryDto | undefined {
+  for (const category of categories) {
+    if (isBagsCategory(category)) return category;
+    const nested = findBagsCategory(category.children ?? []);
+    if (nested) return nested;
   }
-
-  return null;
 }
 
 export default function CategoryScroller({
@@ -30,11 +25,9 @@ export default function CategoryScroller({
   const i18n = useInterfaceTranslations("InterfaceComponentsCategoryScroller");
   if (categories.length === 0) return null;
 
-  const bags = findCategoryByName(categories, "Bags");
-  const visibleCategories =
-    bags && !categories.some((category) => category.id === bags.id)
-      ? [...categories, bags]
-      : categories;
+  // Keep the Bags shortcut across translations, but never duplicate a root.
+  const shortcut = categories.some(isBagsCategory) ? undefined : findBagsCategory(categories);
+  const visibleCategories = shortcut ? [...categories, shortcut] : categories;
 
   return (
     <section
@@ -47,15 +40,13 @@ export default function CategoryScroller({
             id="home-category-scroller-title"
             className="text-lg font-black text-gray-950 sm:text-xl"
           >
-            {i18n("All categories")}</h2>
-          {/* <p className="mt-1 text-xs text-brand-text-muted sm:text-sm">
-            Swipe or scroll to explore the complete catalog.
-          </p> */}
+            {i18n("All categories")}
+          </h2>
         </div>
 
         <Link
           href="/categories"
-          className="group hidden shrink-0 items-center gap-1 text-sm font-semibold text-brand-red transition-colors hover:text-brand-red-hover sm:flex"
+          className="group flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-red transition-colors hover:text-brand-red-hover"
         >
           {i18n("View all")}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
         </Link>
@@ -75,7 +66,7 @@ export default function CategoryScroller({
             >
               <span className="relative flex size-20 items-center justify-center overflow-hidden rounded-full border-2 border-brand-border bg-brand-light-bg shadow-sm transition duration-300 group-hover:-translate-y-1 group-hover:border-brand-red/50 group-hover:shadow-md sm:size-24">
                 {category.image ? (
-                  <Image
+                  <CatalogImage
                     src={category.image}
                     alt=""
                     fill

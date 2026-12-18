@@ -1,8 +1,7 @@
 "use client";
-import { useInterfaceTranslations } from "@/components/i18n/translate";
-
 
 import { ChevronDown, Grid3x3, List, SlidersHorizontal } from "lucide-react";
+import { useInterfaceTranslations } from "@/components/i18n/translate";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,11 +56,12 @@ export default function ProductToolbar({
 }: Props) {
   const i18n = useInterfaceTranslations("InterfaceProductsComponentsProductToolbar");
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-border bg-white px-3 py-2.5 shadow-sm transition-shadow duration-300 hover:shadow-md sm:flex-nowrap sm:px-4">
-      <div className="flex min-w-0 items-center gap-2">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-border bg-white px-3 py-2.5 shadow-sm transition-shadow duration-300 hover:shadow-md sm:px-4">
+      <div className="flex min-w-0 w-full items-center justify-between gap-2 sm:w-auto">
         <Button
           type="button"
           onClick={onOpenMobileFilter}
+          aria-haspopup="dialog"
           variant="secondary"
           size="sm"
           className="h-10 bg-brand-light-bg text-brand-black transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-border active:translate-y-0 sm:h-7 lg:hidden"
@@ -99,7 +99,7 @@ export default function ProductToolbar({
           {i18n("{count, plural, one {# result} other {# results}}", { count: totalCount })}</p>
       </div>
 
-      <div className="ms-auto flex min-w-0 items-center gap-2">
+      <div className="ms-auto flex w-full min-w-0 flex-wrap items-center justify-between gap-2 sm:w-auto">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -109,7 +109,7 @@ export default function ProductToolbar({
               className="group h-10 max-w-full bg-brand-light-bg text-brand-black transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-light-bg hover:text-brand-red active:translate-y-0 data-[state=open]:bg-brand-light-bg data-[state=open]:text-brand-red sm:h-7"
             >
               <span className="hidden sm:inline">{i18n("Sort:")}</span>
-              <span className="font-semibold">{i18n(SORT_LABELS[sort])}</span>
+              <span className="truncate font-semibold">{i18n(SORT_LABELS[sort])}</span>
               <ChevronDown className="size-3.5 transition-transform duration-300 group-data-[state=open]:rotate-180" />
             </Button>
           </DropdownMenuTrigger>
@@ -129,8 +129,9 @@ export default function ProductToolbar({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <label className="hidden items-center gap-1 text-xs text-gray-500 md:flex">
-          {i18n("Show")}<select
+        <label className="flex items-center gap-1 text-xs text-gray-500">
+          <span className="hidden md:inline">{i18n("Show")}</span>
+          <select
             value={pageSize}
             onChange={(event) => onPageSizeChange(Number(event.target.value))}
             className="h-8 rounded-md border border-gray-200 bg-white px-1.5 text-xs font-semibold text-gray-800 outline-none focus:border-brand-red"
@@ -144,7 +145,7 @@ export default function ProductToolbar({
           </select>
         </label>
 
-        <div className="hidden items-center rounded-lg border border-gray-200 bg-gray-50 p-0.5 sm:flex">
+        <div className="flex items-center rounded-lg border border-gray-200 bg-gray-50 p-0.5">
           <ViewToggle
             active={viewMode === "grid"}
             onClick={() => onViewModeChange("grid")}
@@ -176,12 +177,11 @@ function ViewToggle({
   label: string;
   children: React.ReactNode;
 }) {
-  const i18n = useInterfaceTranslations("InterfaceProductsComponentsProductToolbar");
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={i18n(label)}
+      aria-label={label}
       aria-pressed={active}
       className={cn(
         "rounded-md p-1.5 transition-all duration-200",

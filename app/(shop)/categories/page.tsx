@@ -1,30 +1,36 @@
-
 import { getInterfaceTranslations } from "@/components/i18n/server";
+import type { InterfaceTranslator } from "@/components/i18n/translate";
 import type { Metadata } from "next";
 import { ArrowRight, FolderTree } from "lucide-react";
-import Image from "next/image";
+import CatalogImage from "@/components/ui/CatalogImage";
 import Link from "@/lib/i18n/navigation";
 
 import JsonLd from "@/components/seo/JsonLd";
 import { breadcrumbJsonLd, collectionPageJsonLd } from "@/lib/seo/json-ld";
 import { buildLocalizedMetadata } from "@/lib/seo/localized-metadata";
-import { getActiveCategoryTree, type CategoryDto } from "@/lib/services/category.service";
+import type { CategoryDto } from "@/lib/services/category.service";
 import { getRequestLocale } from "@/lib/i18n/server";
-import { localizeCategorySnapshots } from "@/lib/translations/public";
+import { getPublicCategoryTree } from "@/lib/services/public-catalog-cache.service";
 
 export const revalidate = 1800;
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildLocalizedMetadata({
-  title: "Shop All Categories",
-  description:
-    "Browse every active department and subcategory, then find the right products by brand, specification, price, and availability.",
-  path: "/categories",
-  keywords: ["product categories", "shop departments", "online catalog"],
-}, "InterfaceCategoriesPage");
+    title: "Shop All Categories",
+    description:
+      "Browse every active department and subcategory, then find the right products by brand, specification, price, and availability.",
+    path: "/categories",
+    keywords: ["product categories", "shop departments", "online catalog"],
+  }, "InterfaceCategoriesPage");
 }
 
-function DescendantLinks({ nodes }: { nodes: CategoryDto[] }) {
+function DescendantLinks({
+  nodes,
+  i18n,
+}: {
+  nodes: CategoryDto[];
+  i18n: InterfaceTranslator;
+}) {
   if (nodes.length === 0) return null;
   return (
     <ul className="mt-3 space-y-2 border-s border-brand-border ps-2 sm:ps-3">
@@ -34,14 +40,17 @@ function DescendantLinks({ nodes }: { nodes: CategoryDto[] }) {
             href={`/categories/${node.path}`}
             className="group flex min-w-0 items-start justify-between gap-2 text-sm text-gray-700 hover:text-brand-red"
           >
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+            <bdi className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               {node.name}
-            </span>
-            <span className="shrink-0 text-xs text-gray-400 group-hover:text-brand-red">
+            </bdi>
+            <span className="shrink-0 text-xs text-gray-600 group-hover:text-brand-red">
               {node.totalProductCount}
+              <span className="sr-only">
+                {" "}{node.totalProductCount === 1 ? i18n("product") : i18n("products")}
+              </span>
             </span>
           </Link>
-          <DescendantLinks nodes={node.children ?? []} />
+          <DescendantLinks nodes={node.children ?? []} i18n={i18n} />
         </li>
       ))}
     </ul>
@@ -51,7 +60,7 @@ function DescendantLinks({ nodes }: { nodes: CategoryDto[] }) {
 export default async function CategoryDirectoryPage() {
   const locale = await getRequestLocale();
   const i18n = await getInterfaceTranslations("InterfaceCategoriesPage");
-  const roots = await localizeCategorySnapshots(await getActiveCategoryTree(), locale);
+  const roots = await getPublicCategoryTree();
   const breadcrumb = breadcrumbJsonLd([
     { name: i18n("Home"), path: "/" },
     { name: i18n("Categories"), path: "/categories" },
@@ -92,33 +101,31 @@ export default async function CategoryDirectoryPage() {
           </div>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {roots.map((root) => (
+            {roots.map((root, index) => (
               <article
                 key={root.id}
                 className="min-w-0 overflow-hidden rounded-2xl border border-brand-border bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
               >
-                {root.image ? (
-                  <div className="relative aspect-[16/7] overflow-hidden bg-brand-light-bg">
-                    <Image
-                      src={root.image}
-                      alt={i18n("{value0} category", { value0: root.name })}
-                      fill
-                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                      className="object-cover transition duration-500 hover:scale-105"
-                    />
-                  </div>
-                ) : (
-                  <div className="flex aspect-[16/7] items-center justify-center bg-gradient-to-br from-brand-red/10 to-brand-light-bg">
-                    <FolderTree className="h-10 w-10 text-brand-red/60" />
-                  </div>
-                )}
-                <div className="p-5">
-                  <Link
-                    href={`/categories/${root.path}`}
-                    className="group flex min-w-0 items-start justify-between gap-3"
-                  >
+                <Link href={`/categories/${root.path}`} className="group block">
+                  {root.image ? (
+                    <div className="relative aspect-[16/7] overflow-hidden bg-brand-light-bg">
+                      <CatalogImage
+                        src={root.image}
+                        loading={index < 3 ? "eager" : "lazy"}
+                        alt=""
+                        fill
+                        sizes="(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                        className="object-cover transition duration-500 group-hover:scale-105"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex aspect-[16/7] items-center justify-center bg-gradient-to-br from-brand-red/10 to-brand-light-bg">
+                      <FolderTree className="h-10 w-10 text-brand-red/60" />
+                    </div>
+                  )}
+                  <div className="flex min-w-0 items-start justify-between gap-3 px-5 pt-5">
                     <div className="min-w-0 flex-1">
-                      <h2 className="text-lg font-extrabold text-gray-950 [overflow-wrap:anywhere] group-hover:text-brand-red">
+                      <h2 lang={root.fieldLocales.name} dir="auto" className="text-lg font-extrabold text-gray-950 [overflow-wrap:anywhere] group-hover:text-brand-red">
                         {root.name}
                       </h2>
                       <p className="mt-1 text-xs text-gray-500">
@@ -126,8 +133,10 @@ export default async function CategoryDirectoryPage() {
                       </p>
                     </div>
                     <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-brand-red transition group-hover:translate-x-1 rtl:rotate-180" />
-                  </Link>
-                  <DescendantLinks nodes={root.children ?? []} />
+                  </div>
+                </Link>
+                <div className="px-5 pb-5">
+                  <DescendantLinks nodes={root.children ?? []} i18n={i18n} />
                 </div>
               </article>
             ))}
